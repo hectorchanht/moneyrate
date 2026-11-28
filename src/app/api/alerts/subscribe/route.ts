@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import {
+  buildSubscribeEmail,
   decodeAlert,
   getContact,
   getOrCreateAudienceId,
@@ -78,13 +79,8 @@ export async function POST(request: Request) {
     }
     await upsertContact(audienceId, email, alert, false);
 
-    const arrow = direction === 'above' ? '≥' : '≤';
-    await sendEmail(
-      email,
-      `Alert set: 1 ${base} ${arrow} ${targetRate} ${target}`,
-      `<p>You're on the list. We'll email you once when <strong>1 ${base} ${arrow} ${targetRate} ${target}</strong>.</p>
-       <p style="color:#888;font-size:12px">One-shot alert — it fires once, then stops. Set a new one anytime at <a href="https://moneyrate.lol">moneyrate.lol</a>.</p>`
-    );
+    const mail = buildSubscribeEmail(email, alert);
+    await sendEmail(email, mail.subject, mail.html, mail.text);
 
     return NextResponse.json(
       { ok: true, alert },

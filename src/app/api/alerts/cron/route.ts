@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import {
+  buildTargetHitEmail,
   decodeAlert,
   getOrCreateAudienceId,
   listContacts,
@@ -61,16 +62,8 @@ export async function GET(request: Request) {
       const hit = alert.direction === 'above' ? r >= alert.targetRate : r <= alert.targetRate;
       if (!hit) continue;
 
-      const arrow = alert.direction === 'above' ? '≥' : '≤';
-      await sendEmail(
-        c.email,
-        `💱 1 ${alert.base} ${arrow} ${alert.targetRate} ${alert.target} — target hit`,
-        `<p><strong>1 ${alert.base} = ${r} ${alert.target}</strong> — your alert
-         (<strong>1 ${alert.base} ${arrow} ${alert.targetRate} ${alert.target}</strong>) just triggered.</p>
-         <p><a href="https://moneyrate.lol/?base=${alert.base.toLowerCase()}&amount=1&show=${alert.base.toLowerCase()},${alert.target.toLowerCase()}">Open the converter</a></p>
-         <p style="color:#888;font-size:12px">One-shot alert — this was its only firing. Set a new one anytime at
-         <a href="https://moneyrate.lol">moneyrate.lol</a>.</p>`
-      );
+      const mail = buildTargetHitEmail(c.email, alert, r);
+      await sendEmail(c.email, mail.subject, mail.html, mail.text);
       // One-shot: mark fired so it never emails again.
       await upsertContact(audienceId, c.email, alert, true);
       fired++;
