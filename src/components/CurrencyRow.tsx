@@ -146,7 +146,7 @@ const CurrencyRow = ({
               onFocus={() => setExpr(currencyValue === 0 ? '' : currencyValue.toString())}
               onChange={(e) => onBaseChange(e.target.value)}
               onBlur={() => setExpr(null)}
-              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) e.currentTarget.blur(); }}
               placeholder="100"
               aria-label={`${cur.toUpperCase()} amount (supports math, e.g. 5+3)`}
               data-tour="tour-amount-input"
