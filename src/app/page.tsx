@@ -43,7 +43,7 @@ import { useAtom } from 'jotai';
 import { pick } from 'lodash';
 import { track, amountBucket } from '@/lib/analytics';
 import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FixedSizeList } from 'react-window';
+import { List } from 'react-window';
 import useSWR from 'swr';
 
 const LS_CURRENCIES = 'lastGood:currencies';
@@ -797,17 +797,16 @@ export default function Home() {
               </div>)}
             </div>
           ) : shouldVirtualize ? (
-            <FixedSizeList
-              height={Math.min(rows.length * ROW_HEIGHT, 640)}
-              itemCount={rows.length}
-              itemSize={ROW_HEIGHT}
-              width="100%"
-            >
-              {({ index, style }) => {
-                const [cur, val] = rows[index];
+            <List
+              style={{ height: Math.min(rows.length * ROW_HEIGHT, 640), width: '100%' }}
+              rowCount={rows.length}
+              rowHeight={ROW_HEIGHT}
+              rowProps={{ rows }}
+              rowComponent={({ index, style, rows: listRows }) => {
+                const [cur, val] = listRows[index];
                 return renderRow(cur, val, index, style);
               }}
-            </FixedSizeList>
+            />
           ) : (
             <div
               id='currencyList'

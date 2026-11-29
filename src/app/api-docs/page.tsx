@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { GUMROAD_PRO_URL } from '@/lib/affiliates';
 import { SITE_URL } from '@/lib/pairs';
 import { BackSvg } from '@/lib/svgs';
@@ -178,7 +179,7 @@ Annual average,0.95,0.79,151.8,...`}
       </ul>
 
       <p className="text-sm mt-6">
-        <a href="/" className="btn btn-ghost btn-sm btn-circle" aria-label="Back to the converter" title="Back to the converter"><BackSvg className="size-5" /></a>
+        <Link href="/" className="btn btn-ghost btn-sm btn-circle" aria-label="Back to the converter" title="Back to the converter"><BackSvg className="size-5" /></Link>
       </p>
     </div>
   );

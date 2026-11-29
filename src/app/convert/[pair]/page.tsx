@@ -39,8 +39,8 @@ export function generateStaticParams() {
   return POPULAR_PAIRS.map(([base, target]) => ({ pair: pairSlug(base, target) }));
 }
 
-export async function generateMetadata({ params }: { params: { pair: string } }): Promise<Metadata> {
-  const parsed = parsePair(params.pair);
+export async function generateMetadata({ params }: { params: Promise<{ pair: string }> }): Promise<Metadata> {
+  const parsed = parsePair((await params).pair);
   if (!parsed) return { title: 'Currency Converter | Money Rate' };
   const B = parsed.base.toUpperCase();
   const T = parsed.target.toUpperCase();
@@ -59,8 +59,8 @@ export async function generateMetadata({ params }: { params: { pair: string } })
   };
 }
 
-export default async function ConvertPairPage({ params }: { params: { pair: string } }) {
-  const parsed = parsePair(params.pair);
+export default async function ConvertPairPage({ params }: { params: Promise<{ pair: string }> }) {
+  const parsed = parsePair((await params).pair);
   if (!parsed) notFound();
   const { base, target } = parsed;
   const B = base.toUpperCase();

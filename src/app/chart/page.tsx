@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import useSWR from 'swr';
 import { showASCIIArt } from '@/lib/fns';
@@ -176,14 +177,14 @@ const CurrencyChart = () => {
       {/* Header: back to converter + pair title + actions. The API title
           ("1 USD = ? CAD") reads like a bug, so the label is built from q. */}
       <div className="flex items-center gap-2 mb-2">
-        <a
+        <Link
           href="/"
           aria-label="Back to converter"
           title="Back to converter"
           className="btn btn-ghost btn-sm btn-circle shrink-0"
         >
           <BackSvg className="size-5" />
-        </a>
+        </Link>
         <h1 className="text-xl font-semibold truncate tabular-nums">
           {q ? q.split('-').join(' → ') : 'Chart'}
         </h1>
