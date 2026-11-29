@@ -1,4 +1,4 @@
-import { useLanguage } from '@/contexts/LanguageContext';
+import { useMessages } from 'next-intl';
 import { translations } from '@/lib/translations';
 
 // All 30 locales now author a `tour` namespace (03-02), but each locale's
@@ -21,23 +21,13 @@ type TranslationDictionary = Omit<typeof translations.en, 'tour' | 'settings' | 
 };
 
 export function useTranslation(): TranslationDictionary & { tour: TourNamespace; settings: SettingsNamespace; tools: ToolsNamespace; home: HomeNamespace } {
-  const { language } = useLanguage();
-  const dict = (translations[language as keyof typeof translations] || translations.en) as unknown as TranslationDictionary;
-  // Per-key en fallback for `tour` (D-04) — mirrors getTourString's contract
+  // Messages are resolved by next-intl (IntlProvider): the active locale's
+  // dictionary with per-key en fallback already merged for `tour` (D-04 —
   // so `i18n.tour.replayLabel` always resolves even for locales that haven't
-  // authored the tour namespace yet.
-  // Same treatment for `settings`: new settings keys only need authoring in
-  // en (+ the locales we actually translate); every other locale falls back
-  // to the English string per key instead of rendering a blank label.
-  // Same for `tools` (the /trip, /compare, /batch pages): en + zh-TW + zh-CN
-  // authored, everyone else gets English per key.
-  // Same for `home`: the whyFree manifesto line is authored in en + zh-TW
-  // only (no Simplified form), so every other locale falls back to English.
-  return {
-    ...dict,
-    tour: { ...translations.en.tour, ...dict.tour },
-    settings: { ...translations.en.settings, ...dict.settings },
-    tools: { ...translations.en.tools, ...dict.tools },
-    home: { ...translations.en.home, ...dict.home },
-  };
+  // authored the tour namespace yet), `settings` (new keys only need
+  // authoring in en + translated locales), `tools` (the /trip, /compare,
+  // /batch pages: en + zh-TW + zh-CN authored) and `home` (whyFree line:
+  // en + zh-TW only, no Simplified form). This hook is the typed view over
+  // that store; the dictionary-access API is unchanged for consumers.
+  return useMessages() as unknown as TranslationDictionary & { tour: TourNamespace; settings: SettingsNamespace; tools: ToolsNamespace; home: HomeNamespace };
 }

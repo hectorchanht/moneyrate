@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider, createStore } from 'jotai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LanguageProvider } from '@/contexts/LanguageContext';
+import IntlProvider from './IntlProvider';
 import { currency2DisplayAtom } from '@/lib/atoms';
 import SearchBar from './SearchBar';
 
@@ -20,9 +20,9 @@ const renderSearchBar = (data: Record<string, string>, displayed: string[] = [])
   store.set(currency2DisplayAtom, displayed);
   const utils = render(
     <Provider store={store}>
-      <LanguageProvider>
+      <IntlProvider>
         <SearchBar data={data} />
-      </LanguageProvider>
+      </IntlProvider>
     </Provider>
   );
   return { ...utils, store };

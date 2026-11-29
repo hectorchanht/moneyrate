@@ -12,11 +12,6 @@ export type Language =
   | 'ru' | 'ar' | 'hi' | 'bn' | 'pa' | 'ur' | 'vi' | 'th' | 'id' | 'ms'
   | 'nl' | 'sv' | 'no' | 'da' | 'fi' | 'pl' | 'ro' | 'sk' | 'sl' | 'tr';
 
-export interface LanguageContextType {
-  language: Language;
-  setLanguage: (lang: Language) => void;
-}
-
 export type SortMode = 'custom' | 'name' | 'value' | 'change';
 
 export type Theme = 'light' | 'dark';

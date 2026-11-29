@@ -16,19 +16,25 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.17",
+    "@dawn-studio/astryx-theme": "^0.1.0",
+    "@stylexjs/stylex": "^0.19.2",
     "daisyui": "^4.12.13",
     "driver.js": "^1.6.0",
     "jotai": "^2.12.3",
     "lodash": "^4.17.21",
     "next": "^15.5.29",
+    "next-intl": "^4.16.2",
     "posthog-js": "^1.438.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-window": "^2.5.4",
     "recharts": "^2.15.4",
-    "swr": "^2.5.1"
+    "swr": "^2.5.1",
+    "valibot": "^1.5.0"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "^0.7.17",
     "@playwright/test": "^1.61.1",
     "@tailwindcss/forms": "^0.5.9",
     "@testing-library/dom": "^10.4.1",

@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import ThemeApplier from '@/components/ThemeApplier';
 import PostHogProvider from '@/components/PostHogProvider';
-import { LanguageProvider } from '@/contexts/LanguageContext';
+import IntlProvider from '@/components/IntlProvider';
 import { CURRENCY_API_HOST } from '@/lib/api';
 import { SITE_URL } from '@/lib/pairs';
 import { Provider } from 'jotai';
@@ -61,9 +61,9 @@ export default function RootLayout({
         <Provider>
           <PostHogProvider>
             <ThemeApplier />
-            <LanguageProvider>
+            <IntlProvider>
               {children}
-            </LanguageProvider>
+            </IntlProvider>
           </PostHogProvider>
         </Provider>
 
