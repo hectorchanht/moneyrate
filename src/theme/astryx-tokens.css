@@ -1,0 +1,82 @@
+/*
+ * MoneyRate — Astryx token-reference bridge (fleet optimization step 4, 2026-11-29).
+ *
+ * MoneyRate is React 18 / Next 14, so per Dawn Design v1.7 it does NOT consume
+ * @astryxdesign/core yet — Astryx applies as the token-semantics REFERENCE
+ * standard. This file declares the @dawn-studio/astryx-theme semantic token
+ * names (the fleet's single vocabulary) with MoneyRate's own current values,
+ * so the future React 19 adoption starts from aligned tokens instead of a
+ * rename-and-redesign. Nothing consumes these variables yet except where a
+ * value is defined in terms of the live daisyUI variables (which follow the
+ * app's data-theme mode automatically). Declaring them changes no rendering.
+ *
+ * Sources of truth being referenced (do not fork values the other way):
+ *   accent family  ← src/theme/theme.ts `primary` (#0080ff brand family)
+ *   surfaces/text  ← daisyUI theme vars (--b1/--b2/--b3/--bc), incl. the
+ *                    cream-swapped light bases in tailwind.config.ts
+ *   status family  ← daisyUI theme vars (--su/--wa/--er/--in + *-content)
+ *   radius         ← src/theme/theme.ts borderRadius scale
+ *
+ * Deliberately NOT mapped (see the step-4 outcome note for the full table):
+ *   - Astryx categorical colour tokens (…-blue/-green/-orange/…): MoneyRate
+ *     has no categorical palette. Its second brand colour (theme.ts
+ *     `secondary` #ff6600) is NOT mapped to a categorical token — Dawn §8
+ *     allows one accent; the adoption wave decides its fate.
+ *   - Syntax tokens: no code-highlight theme surface in the app.
+ *   - Border token: no CSS-variable source exists (component borders come
+ *     from Tailwind/daisyUI defaults with no single value to align).
+ *   - Shadow / spacing / text scales: owned by Tailwind utilities, no
+ *     CSS-variable source exists to align.
+ */
+
+:root {
+  /* §8 accent family — brand blue #0080ff in the accent-token role.
+     Fill is #0080ff in both modes (what bg-primary renders today);
+     text/icon accent use the theme.ts light/dark pair for mode contrast
+     (#0066cc on the cream light bases ≈ 4.9:1, #4da6ff on dark bases). */
+  --color-accent: #0080ff;
+  --color-on-accent: #ffffff;
+  --color-accent-muted: #0080ff29;
+  --color-text-accent: #4da6ff;
+  --color-icon-accent: #4da6ff;
+
+  /* Surfaces + text — follow the active daisyUI theme via its own vars. */
+  --color-background-body: oklch(var(--b1));
+  --color-background-surface: oklch(var(--b1));
+  --color-background-card: oklch(var(--b2));
+  --color-background-popover: oklch(var(--b2));
+  --color-background-muted: oklch(var(--b3));
+  --color-text-primary: oklch(var(--bc));
+  --color-text-secondary: oklch(var(--bc) / 0.7);
+  --color-icon-primary: oklch(var(--bc));
+  --color-icon-secondary: oklch(var(--bc) / 0.7);
+
+
+  /* Status family — daisyUI theme vars. */
+  --color-success: oklch(var(--su));
+  --color-on-success: oklch(var(--suc));
+  --color-warning: oklch(var(--wa));
+  --color-on-warning: oklch(var(--wac));
+  --color-error: oklch(var(--er));
+  --color-on-error: oklch(var(--erc));
+  --color-info: oklch(var(--in));
+  --color-on-info: oklch(var(--inc));
+
+  /* Fonts — the stack the app actually renders today (globals.css body),
+     plus the Dawn CJK fallbacks from @dawn-studio/astryx-theme so the
+     adoption wave inherits them from here. */
+  --font-family-body: Arial, Helvetica, "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+  --font-family-heading: Arial, Helvetica, "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+
+  /* Radius — src/theme/theme.ts borderRadius scale. */
+  --radius-none: 0;
+  --radius-inner: 0.125rem;
+  --radius-element: 0.25rem;
+  --radius-page: 0.5rem;
+  --radius-full: 9999px;
+}
+
+[data-theme="light"] {
+  --color-text-accent: #0066cc;
+  --color-icon-accent: #0066cc;
+}

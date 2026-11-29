@@ -3,6 +3,8 @@ import { type Config } from 'tailwindcss'
 export const theme: Config['theme'] = {
   extend: {
     colors: {
+      // `primary` is the app's single accent — it occupies the Astryx
+      // --color-accent token role (see src/theme/astryx-tokens.css).
       primary: {
         light: '#4da6ff',
         DEFAULT: '#0080ff',

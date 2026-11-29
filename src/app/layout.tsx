@@ -2,7 +2,6 @@ import "@/theme/globals.css";
 import "driver.js/dist/driver.css";
 import "@/theme/tour.css";
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 // import Head from 'next/head';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import ThemeApplier from '@/components/ThemeApplier';
@@ -12,17 +11,6 @@ import { CURRENCY_API_HOST } from '@/lib/api';
 import { SITE_URL } from '@/lib/pairs';
 import { Provider } from 'jotai';
 import Script from 'next/script';
-
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
-});
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -68,9 +56,7 @@ export default function RootLayout({
         {/* Cloudflare Web Analytics */}<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e8873286003041bfbe3864846b3f3f39"}'></script>
         <link rel="preconnect" href={`https://latest.${CURRENCY_API_HOST}`} crossOrigin="anonymous" />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className="antialiased">
         <ServiceWorkerRegister />
         <Provider>
           <PostHogProvider>
