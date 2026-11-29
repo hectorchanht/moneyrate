@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { IconButton, Selector, TextInput } from '@astryxdesign/core';
+import AstryxScope from '@/components/AstryxScope';
 import { useTranslation } from '@/hooks/useTranslation';
 import { BackSvg, SearchSvg } from '@/lib/svgs';
 import { POPULAR_CURRENCIES, fetchPairRate, spreadPct } from '@/lib/tools';
@@ -21,7 +23,8 @@ export default function ComparePage() {
 
   const check = async () => {
     const theirRate = parseFloat(their);
-    if (!(theirRate > 0) || from === to) return;
+    // Guard mirrors the old native `disabled` (Astryx isDisabled is ARIA-only).
+    if (!(theirRate > 0) || from === to || loading) return;
     setLoading(true);
     const market = await fetchPairRate(from, to);
     setResult(market === undefined ? null : { market, spread: spreadPct(theirRate, market) });
@@ -37,38 +40,43 @@ export default function ComparePage() {
   return (
     <main className="mx-auto max-w-xl px-3 py-4">
       <div className="flex items-center gap-2 mb-4">
-        <Link href="/" className="btn btn-ghost btn-sm btn-circle shrink-0" aria-label="Back">
-          <BackSvg className="size-5" />
-        </Link>
+        <AstryxScope className="shrink-0">
+          <IconButton as={Link} href="/" label="Back" icon={<BackSvg className="size-5" />} variant="ghost" />
+        </AstryxScope>
         <h1 className="text-xl font-semibold truncate">{t.compareTitle}</h1>
       </div>
 
       <div className="grid grid-cols-2 gap-2 mb-2">
-        <label className="flex flex-col gap-1">
-          <span className="text-xs opacity-70">{t.compareFrom}</span>
-          <select className="select select-bordered w-full" value={from} onChange={e => setFrom(e.target.value)}>
-            {POPULAR_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-xs opacity-70">{t.compareTo}</span>
-          <select className="select select-bordered w-full" value={to} onChange={e => setTo(e.target.value)}>
-            {POPULAR_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
+        <AstryxScope>
+          <Selector label={t.compareFrom} options={[...POPULAR_CURRENCIES]} value={from} onChange={setFrom} />
+        </AstryxScope>
+        <AstryxScope>
+          <Selector label={t.compareTo} options={[...POPULAR_CURRENCIES]} value={to} onChange={setTo} />
+        </AstryxScope>
       </div>
 
-      <label className="flex flex-col gap-1 mb-3">
-        <span className="text-xs opacity-70">{t.compareTheir.replace('{from}', from).replace('{to}', to)}</span>
-        <input type="number" inputMode="decimal" min="0" step="any"
-          className="input input-bordered w-full tabular-nums"
+      <AstryxScope className="mb-3">
+        <TextInput
+          label={t.compareTheir.replace('{from}', from).replace('{to}', to)}
+          value={their}
+          onChange={(v) => setTheir(v)}
           placeholder="19.5"
-          value={their} onChange={e => setTheir(e.target.value)} />
-      </label>
+          inputMode="decimal"
+          controlClassName="tabular-nums"
+        />
+      </AstryxScope>
 
-      <button type="button" className="btn btn-primary w-full mb-4" onClick={check} disabled={!ok || loading} aria-label={loading ? t.compareLoading : t.compareCheck} title={loading ? t.compareLoading : t.compareCheck}>
-        <SearchSvg className="size-5" />
-      </button>
+      <AstryxScope className="mb-4">
+        <IconButton
+          variant="primary"
+          width="100%"
+          label={loading ? t.compareLoading : t.compareCheck}
+          tooltip={loading ? t.compareLoading : t.compareCheck}
+          icon={<SearchSvg className="size-5" />}
+          onClick={check}
+          isDisabled={!ok || loading}
+        />
+      </AstryxScope>
 
       {result && (
         <div className="bg-base-200 rounded px-3 py-3">

@@ -1,5 +1,7 @@
 "use client";
 
+import { Button, IconButton } from '@astryxdesign/core';
+import AstryxScope from '@/components/AstryxScope';
 import CurrencyListModal, { languageOptions } from '@/components/CurrencyListModal';
 import AffiliateLinks from '@/components/AffiliateLinks';
 import ToolkitSection from '@/components/ToolkitSection';
@@ -568,9 +570,9 @@ export default function Home() {
   if ((err1 || err2) && !effectiveBaseCur) return (
     <div className="text-center p-8">
       <p>Error fetching data. Please try again later.</p>
-      <button type="button" className="btn btn-primary btn-sm mt-4" onClick={() => window.location.reload()} aria-label="Retry" title="Retry">
-        <ReverseSvg className="size-5" />
-      </button>
+      <AstryxScope className="mt-4 flex justify-center">
+        <IconButton variant="primary" label="Retry" tooltip="Retry" onClick={() => window.location.reload()} icon={<ReverseSvg className="size-5" />} />
+      </AstryxScope>
     </div>
   );
   // Rows need both tables; ending the skeleton when only one has arrived empties the list and jumps the footer (CLS).
@@ -640,30 +642,33 @@ export default function Home() {
                   </>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => startTour()}
-                title={i18n.tour.replayLabel}
-                aria-label={i18n.tour.replayLabel}
-                className="tour-replay-btn h-[44px] w-[44px] shrink-0 flex items-center justify-center"
-              >
-                <QuestionSvg />
-              </button>
+              <AstryxScope className="shrink-0">
+                <IconButton
+                  variant="ghost"
+                  size="lg"
+                  onClick={() => startTour()}
+                  tooltip={i18n.tour.replayLabel}
+                  label={i18n.tour.replayLabel}
+                  className="tour-replay-btn"
+                  icon={<QuestionSvg />}
+                />
+              </AstryxScope>
               {/* Language menu: one-tap globe in the top bar — the settings
                   select buried it where nobody looked. Same 30 languages as
                   the settings select (languageOptions, single source). */}
               <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => { vibrate(haptics); setLangMenuOpen(v => !v); }}
-                  title={i18n.settings.language}
-                  aria-label={i18n.settings.language}
-                  aria-expanded={langMenuOpen}
-                  aria-haspopup="menu"
-                  className="h-[44px] w-[44px] shrink-0 flex items-center justify-center"
-                >
-                  <GlobeSvg />
-                </button>
+                <AstryxScope>
+                  <IconButton
+                    variant="ghost"
+                    size="lg"
+                    onClick={() => { vibrate(haptics); setLangMenuOpen(v => !v); }}
+                    tooltip={i18n.settings.language}
+                    label={i18n.settings.language}
+                    aria-expanded={langMenuOpen}
+                    aria-haspopup="menu"
+                    icon={<GlobeSvg />}
+                  />
+                </AstryxScope>
                 {langMenuOpen && (
                   <>
                     <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setLangMenuOpen(false)} />
@@ -739,26 +744,30 @@ export default function Home() {
                 className="bg-base-200 rounded px-1"
               />
               {historicalDate && (
-                <button type="button" onClick={() => setHistoricalDate('')} aria-label={i18n.home.today} title={i18n.home.today}><CalendarSvg className="size-5" /></button>
+                <AstryxScope>
+                  <IconButton variant="ghost" size="sm" onClick={() => setHistoricalDate('')} label={i18n.home.today} tooltip={i18n.home.today} icon={<CalendarSvg className="size-5" />} />
+                </AstryxScope>
               )}
             </div>
           )}
 
           {/* Quick amounts (B) — one tap instead of typing. */}
-          <div ref={quickRowRef} className="flex gap-2 overflow-x-auto no-scrollbar mb-2" role="group" aria-label="Quick amounts">
-            {[1, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].map(v => (
-              <button
-                key={v}
-                type="button"
-                ref={(el) => { if (el) quickBtnRefs.current.set(v, el); else quickBtnRefs.current.delete(v); }}
-                onClick={() => { vibrate(haptics); handleCurrencyValueChange(v); setDefaultCurrencyValue(v); }}
-                aria-pressed={currencyValue === v}
-                className={`btn btn-sm shrink-0 tabular-nums ${currencyValue === v ? 'btn-primary' : 'btn-ghost'}`}
-              >
-                {v.toLocaleString()}
-              </button>
-            ))}
-          </div>
+          <AstryxScope>
+            <div ref={quickRowRef} className="flex gap-2 overflow-x-auto no-scrollbar mb-2" role="group" aria-label="Quick amounts">
+              {[1, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].map(v => (
+                <Button
+                  key={v}
+                  size="sm"
+                  ref={(el) => { if (el) quickBtnRefs.current.set(v, el); else quickBtnRefs.current.delete(v); }}
+                  onClick={() => { vibrate(haptics); handleCurrencyValueChange(v); setDefaultCurrencyValue(v); }}
+                  aria-pressed={currencyValue === v}
+                  variant={currencyValue === v ? 'primary' : 'ghost'}
+                  label={v.toLocaleString()}
+                  className="shrink-0 tabular-nums"
+                />
+              ))}
+            </div>
+          </AstryxScope>
 
           {/* Fired rate alert banner (A) — the atom already marks it triggered. */}
           {firedAlert && (() => {
@@ -775,9 +784,9 @@ export default function Home() {
                   )}
                   {' '}— {i18n.settings.alertTargetHit}
                 </span>
-                <button type="button" className="btn btn-ghost btn-xs shrink-0" onClick={() => setFiredAlert(null)} aria-label={i18n.settings.dismiss} title={i18n.settings.dismiss}>
-                  <XSvg className="size-4" />
-                </button>
+                <AstryxScope className="shrink-0">
+                  <IconButton variant="ghost" size="sm" onClick={() => setFiredAlert(null)} label={i18n.settings.dismiss} tooltip={i18n.settings.dismiss} icon={<XSvg className="size-4" />} />
+                </AstryxScope>
               </div>
             );
           })()}

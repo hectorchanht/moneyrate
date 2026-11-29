@@ -1,9 +1,11 @@
 'use client';
 
+import AstryxScope from '@/components/AstryxScope';
 import { hapticsAtom, themeModeAtom } from '@/lib/atoms';
 import { vibrate } from '@/lib/fns';
 import { MonitorSvg, MoonSvg, SunSvg } from '@/lib/svgs';
 import type { ThemeMode } from '@/lib/types';
+import { IconButton } from '@astryxdesign/core';
 import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useState } from 'react';
 
@@ -21,17 +23,19 @@ export default function ThemeToggle() {
   useEffect(() => setMounted(true), []);
 
   const mode: ThemeMode = mounted ? themeMode : 'dark';
+  const label = `Theme: ${mode} (tap to change)`;
 
   return (
-    <button
-      type="button"
-      onClick={() => { vibrate(haptics); setThemeMode(NEXT_MODE[themeMode]); }}
-      title={`Theme: ${mode} (tap to change)`}
-      aria-label={`Theme: ${mode} (tap to change)`}
-      data-tour="tour-theme-toggle"
-      className="h-[44px] w-[44px] shrink-0 flex items-center justify-center"
-    >
-      {mode === 'dark' ? <MoonSvg /> : mode === 'light' ? <SunSvg /> : <MonitorSvg />}
-    </button>
+    <AstryxScope className="shrink-0 flex items-center justify-center">
+      <IconButton
+        label={label}
+        tooltip={label}
+        data-tour="tour-theme-toggle"
+        variant="ghost"
+        size="lg"
+        icon={mode === 'dark' ? <MoonSvg /> : mode === 'light' ? <SunSvg /> : <MonitorSvg />}
+        onClick={() => { vibrate(haptics); setThemeMode(NEXT_MODE[themeMode]); }}
+      />
+    </AstryxScope>
   );
 }

@@ -5,7 +5,12 @@ const isDev = process.env.NODE_ENV !== 'production';
 // Content Security Policy.
 // - script/style 'unsafe-inline': required by Next.js' inline bootstrap and recharts' inline styles.
 // - 'unsafe-eval' in dev only: webpack HMR / react-refresh need it; never shipped to production.
-// - connect-src: browser-side SWR hits the currency-api hosts directly; the chart route is same-origin.
+// - connect-src: browser-side SWR hits the rates hosts directly — Frankfurter
+//   v2 (api.frankfurter.dev) is the PRIMARY source since the fix-the-API
+//   migration, the currency-api mirrors are its fallbacks; the chart route
+//   is same-origin. (The Frankfurter host was missing here until step 4 —
+//   CSP silently blocked the primary in every browser and the fallbacks
+//   masked it.)
 // - clarity.ms: allowed for the Microsoft Clarity analytics snippet loaded from /clarity.js.
 // - static.cloudflareinsights.com / cloudflareinsights.com: Cloudflare Web Analytics beacon auto-injected by the Cloudflare proxy.
 // - us.i.posthog.com / us-assets.i.posthog.com: PostHog (src/lib/analytics.ts) — the SDK fetches remote config and lazy-loads asset scripts from these hosts; without them the CSP silently blocks PostHog's own scripts.
@@ -16,7 +21,7 @@ const csp = [
   `worker-src 'self'`,
   `img-src 'self' data:`,
   `font-src 'self'`,
-  `connect-src 'self' https://*.currency-api.pages.dev https://cdn.jsdelivr.net https://*.clarity.ms https://cloudflareinsights.com https://us.i.posthog.com https://us-assets.i.posthog.com`,
+  `connect-src 'self' https://api.frankfurter.dev https://*.currency-api.pages.dev https://cdn.jsdelivr.net https://*.clarity.ms https://cloudflareinsights.com https://us.i.posthog.com https://us-assets.i.posthog.com`,
   `frame-ancestors 'none'`,
   `base-uri 'self'`,
   `object-src 'none'`,

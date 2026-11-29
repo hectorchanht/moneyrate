@@ -1,8 +1,10 @@
+import AstryxScope from '@/components/AstryxScope';
 import CountryImg from '@/components/CountryImg';
 import DragHandle from '@/components/DragHandle';
 import { evalMathExpression, formatCompactNumber, getResponsiveCryptoDp, vibrate } from '@/lib/fns';
 import { CheckSvg, CopySvg, CrossSvg, EmptySvg, PinFilledSvg, PinSvg } from '@/lib/svgs';
 import type { CopyFormat } from '@/lib/types';
+import { IconButton } from '@astryxdesign/core';
 import { CSSProperties, memo, useState } from 'react';
 
 export interface CurrencyRowProps {
@@ -137,6 +139,11 @@ const CurrencyRow = ({
           </a>
 
           {isBase ? (
+            // Stays NATIVE: data-tour="tour-amount-input" must land on the
+            // input element itself (tour anchor contract — TextInput renders
+            // label/wrapper/input layers, so the anchor's landing element
+            // can't be guaranteed), and the focus/blur expression-editing
+            // lifecycle is hand-rolled around the raw input.
             <input
               type="text"
               // Numeric keypad on mobile; desktop keyboards still get the full
@@ -181,39 +188,47 @@ const CurrencyRow = ({
           {isBase
             ? (isEditing ? <EmptySvg /> : null)
             : (isEditing
-              ? <button type="button" onClick={() => onRemove(cur)} aria-label={`Remove ${cur.toUpperCase()}`} className="shrink-0">
-                  <CrossSvg className={'cursor-pointer size-6'} />
-                </button>
+              ? <AstryxScope className="shrink-0">
+                  <IconButton
+                    label={`Remove ${cur.toUpperCase()}`}
+                    variant="ghost"
+                    size="sm"
+                    icon={<CrossSvg className="size-6" />}
+                    onClick={() => onRemove(cur)}
+                  />
+                </AstryxScope>
               : (
                 <>
                   {/* Pin to top — hidden in editing mode (drag handles own that space). */}
                   {/* Pin button is opt-in (settings → show pin buttons), hidden by default. */}
                   {showPinButton && (
-                  <button
-                    type="button"
-                    onClick={onPin}
-                    title={isPinned ? `Unpin ${cur.toUpperCase()}` : `Pin ${cur.toUpperCase()} to top`}
-                    aria-label={isPinned ? `Unpin ${cur.toUpperCase()}` : `Pin ${cur.toUpperCase()} to top`}
-                    aria-pressed={isPinned}
-                    className={`shrink-0 relative ${isPinned ? 'opacity-100 text-primary' : 'opacity-40 hover:opacity-100'} before:absolute before:-inset-3 before:content-['']`}
-                  >
-                    {isPinned ? <PinFilledSvg className="size-5" /> : <PinSvg className="size-5" />}
-                  </button>
+                  <AstryxScope className="shrink-0">
+                    <IconButton
+                      label={isPinned ? `Unpin ${cur.toUpperCase()}` : `Pin ${cur.toUpperCase()} to top`}
+                      tooltip={isPinned ? `Unpin ${cur.toUpperCase()}` : `Pin ${cur.toUpperCase()} to top`}
+                      aria-pressed={isPinned}
+                      variant="ghost"
+                      size="sm"
+                      className={isPinned ? 'text-primary' : 'opacity-40 hover:opacity-100'}
+                      icon={isPinned ? <PinFilledSvg className="size-5" /> : <PinSvg className="size-5" />}
+                      onClick={onPin}
+                    />
+                  </AstryxScope>
                   )}
                   {/* Copy button is opt-out (settings -> show copy buttons),
                       shown by default. */}
                   {showCopyButton && (
-                  <button
-                    type="button"
-                    onClick={onCopy}
-                    title="Copy value"
-                    aria-label={`Copy ${cur.toUpperCase()} value`}
-                    // Visual icon stays small; the hit area is expanded to ~44px
-                    // via the pseudo-element so it's tappable on phones.
-                    className="shrink-0 relative opacity-40 hover:opacity-100 before:absolute before:-inset-3 before:content-['']"
-                  >
-                    {copied ? <CheckSvg className="size-5" /> : <CopySvg className="size-5" />}
-                  </button>
+                  <AstryxScope className="shrink-0">
+                    <IconButton
+                      label={`Copy ${cur.toUpperCase()} value`}
+                      tooltip="Copy value"
+                      variant="ghost"
+                      size="sm"
+                      className="opacity-40 hover:opacity-100"
+                      icon={copied ? <CheckSvg className="size-5" /> : <CopySvg className="size-5" />}
+                      onClick={onCopy}
+                    />
+                  </AstryxScope>
                   )}
                 </>
               ))}

@@ -1,14 +1,15 @@
 /*
  * MoneyRate — Astryx token-reference bridge (fleet optimization step 4, 2026-11-29).
  *
- * MoneyRate is React 18 / Next 14, so per Dawn Design v1.7 it does NOT consume
- * @astryxdesign/core yet — Astryx applies as the token-semantics REFERENCE
- * standard. This file declares the @dawn-studio/astryx-theme semantic token
- * names (the fleet's single vocabulary) with MoneyRate's own current values,
- * so the future React 19 adoption starts from aligned tokens instead of a
- * rename-and-redesign. Nothing consumes these variables yet except where a
- * value is defined in terms of the live daisyUI variables (which follow the
- * app's data-theme mode automatically). Declaring them changes no rendering.
+ * Written as the token-REFERENCE pass while MoneyRate was React 18 /
+ * Next 14; the same wave then upgraded the app to Next 15 / React 19 and
+ * landed full Astryx adoption on top of it. This file declares the
+ * @dawn-studio/astryx-theme semantic token names (the fleet's single
+ * vocabulary) with MoneyRate's own values at :root level; the scoped
+ * component-facing mapping lives in src/theme/astryx-scope.css and
+ * mirrors the accent/surface values recorded here. Values defined via
+ * the live daisyUI variables follow the app's data-theme mode
+ * automatically.
  *
  * Sources of truth being referenced (do not fork values the other way):
  *   accent family  ← src/theme/theme.ts `primary` (#0080ff brand family)
@@ -30,10 +31,11 @@
  */
 
 :root {
-  /* §8 accent family — brand blue #0080ff in the accent-token role.
-     Fill is #0080ff in both modes (what bg-primary renders today);
-     text/icon accent use the theme.ts light/dark pair for mode contrast
-     (#0066cc on the cream light bases ≈ 4.9:1, #4da6ff on dark bases). */
+  /* §8 accent family — brand blue #0080ff in the accent-token role,
+     expressed as the mode pair the Astryx scopes resolve (and matching
+     src/theme/astryx-scope.css): #0066cc on the cream light bases
+     (white on-accent ≈5.9:1), #4da6ff on the dark bases (black
+     on-accent ≈7.4:1) — theme.ts primary's dark/light values. */
   --color-accent: #0080ff;
   --color-on-accent: #ffffff;
   --color-accent-muted: #0080ff29;

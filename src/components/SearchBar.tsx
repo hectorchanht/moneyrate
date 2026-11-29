@@ -1,7 +1,9 @@
+import AstryxScope from '@/components/AstryxScope';
 import CountryImg from '@/components/CountryImg';
 import { useTranslation } from '@/hooks/useTranslation';
 import { currency2DisplayAtom } from '@/lib/atoms';
 import { DeleteSvg, SearchSvg } from '@/lib/svgs';
+import { IconButton } from '@astryxdesign/core';
 import { useAtom } from 'jotai';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -98,12 +100,26 @@ const SearchBar: React.FC<SearchBarProps> = ({ data }) => {
           className="w-full bg-base-200 rounded-lg border border-base-300 pl-3 pr-10 py-2.5 text-sm placeholder:truncate focus:outline-none focus:border-primary/50"
         />
 
-        <span className={'absolute right-2 top-1/2 -translate-y-1/2 inline-flex cursor-pointer items-center opacity-70'}>
-          {!query.length
-            ? <SearchSvg className="size-5" />
-            : <DeleteSvg className="size-5" onClick={clearQuery} />
-          }
-        </span>
+        {/* The search input itself stays NATIVE: it carries the tour anchor
+            (data-tour="tour-search" must land on the input element itself)
+            and a hand-rolled combobox/listbox contract (role="combobox",
+            aria-expanded/aria-controls, ArrowUp/Down highlight + Enter
+            select) that Astryx TextInput does not reproduce. Only the
+            clear-query control is Astryx. */}
+        {!query.length
+          ? <span className={'absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center opacity-70'}>
+              <SearchSvg className="size-5" />
+            </span>
+          : <AstryxScope className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center">
+              <IconButton
+                label="Clear search"
+                variant="ghost"
+                size="sm"
+                icon={<DeleteSvg className="size-5" />}
+                onClick={clearQuery}
+              />
+            </AstryxScope>
+        }
       </form>
 
       {visible.length > 0 && query.length > 0

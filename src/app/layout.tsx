@@ -1,4 +1,9 @@
 import "@/theme/globals.css";
+// Astryx sheets AFTER the Tailwind sheet (pilot layer rule); scope file
+// last. See src/theme/astryx-scope.css for the TW3 preflight shield.
+import "@astryxdesign/core/astryx.css";
+import "@dawn-studio/astryx-theme/theme.css";
+import "@/theme/astryx-scope.css";
 import "driver.js/dist/driver.css";
 import "@/theme/tour.css";
 import type { Metadata } from "next";

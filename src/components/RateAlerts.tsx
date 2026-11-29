@@ -5,6 +5,8 @@
 // into the currency modal's Settings tab via DOM. Single source of truth:
 // both the currency modal's Settings tab and the toolkit modal render
 // <AlertsSection/>, so the Push/Email alert forms stay in sync.
+import AstryxScope from '@/components/AstryxScope';
+import { Button, IconButton, SegmentedControl, SegmentedControlItem, Selector, Tab, TabList, TextInput } from '@astryxdesign/core';
 import { useAtom } from 'jotai';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -48,7 +50,11 @@ interface AlertTargetFormProps {
 
 // Icon direction picker — trend arrows instead of text-only buttons.
 // Labels are overridable: the % move alert uses Rises/Falls instead of
-// Above/Below.
+// Above/Below. Astryx SegmentedControl (radio-group semantics, matching
+// the original role="radiogroup" + role="radio" buttons); item labels are
+// visually hidden so only the trend icons show, exactly as before.
+// Renders WITHOUT its own AstryxScope — the caller (AlertTargetForm)
+// provides the scope for the whole form.
 const DirectionPicker: React.FC<{
   direction: AlertDirection;
   setDirection: (d: AlertDirection) => void;
@@ -57,20 +63,19 @@ const DirectionPicker: React.FC<{
 }> = ({ direction, setDirection, aboveLabel, belowLabel }) => {
   const [haptics] = useAtom(hapticsAtom);
   const t = useTranslation();
-  const pick = (d: AlertDirection) => { vibrate(haptics); setDirection(d); };
-  const cls = (d: AlertDirection) =>
-    `btn join-item flex-1 gap-1.5 ${direction === d ? 'btn-primary' : 'btn-ghost'}`;
   const up = aboveLabel ?? t.settings.alertAbove;
   const down = belowLabel ?? t.settings.alertBelow;
   return (
-    <div className="join flex-1" role="radiogroup" aria-label={`${up} / ${down}`}>
-      <button type="button" role="radio" aria-checked={direction === 'above'} aria-label={up} title={up} className={cls('above')} onClick={() => pick('above')}>
-        <TrendUpSvg className="size-4 shrink-0" />
-      </button>
-      <button type="button" role="radio" aria-checked={direction === 'below'} aria-label={down} title={down} className={cls('below')} onClick={() => pick('below')}>
-        <TrendDownSvg className="size-4 shrink-0" />
-      </button>
-    </div>
+    <SegmentedControl
+      className="flex-1"
+      layout="fill"
+      label={`${up} / ${down}`}
+      value={direction}
+      onChange={(v) => { vibrate(haptics); setDirection(v as AlertDirection); }}
+    >
+      <SegmentedControlItem value="above" label={up} isLabelHidden icon={<TrendUpSvg className="size-4 shrink-0" />} />
+      <SegmentedControlItem value="below" label={down} isLabelHidden icon={<TrendDownSvg className="size-4 shrink-0" />} />
+    </SegmentedControl>
   );
 };
 
@@ -83,37 +88,43 @@ const AlertTargetForm: React.FC<AlertTargetFormProps> = ({
   const isPct = kind === 'pct';
   const submitName = typeof submitLabel === 'string' ? submitLabel : 'Add alert';
   const targetLabel = isPct ? t.settings.alertPctThreshold : t.settings.alertTarget;
+  // Currency codes are stored lowercase; Selector option objects keep the
+  // VALUE exactly as stored while the LABEL shows the uppercase code —
+  // the original <select> did the same (value={c}, text uppercase), and
+  // code-only labels avoid the half-width truncation seen live 2026-10-08.
+  const options = currencies.map(c => ({ value: c, label: c.toUpperCase() }));
   return (
-    <>
+    <AstryxScope>
       <div className="grid grid-cols-2 gap-2 mb-2">
-        <label className="flex flex-col gap-1 min-w-0">
-          <span className="text-xs opacity-70">{t.settings.alertFrom}</span>
-          {/* Default-size selects: select-sm clipped the selected value on
-              some Android builds (seen live 2026-10-09). Code-only labels:
-              "JPY — Japanese Yen" truncated to "JPY …" in half-width selects
-              (seen live 2026-10-08). */}
-          <select className="select select-bordered w-full truncate" value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t.settings.alertFrom}>
-            {currencies.map(c => <option key={c} value={c}>{c.toUpperCase()}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 min-w-0">
-          <span className="text-xs opacity-70">{t.settings.alertTo}</span>
-          <select className="select select-bordered w-full truncate" value={to} onChange={(e) => setTo(e.target.value)} aria-label={t.settings.alertTo}>
-            {currencies.map(c => <option key={c} value={c}>{c.toUpperCase()}</option>)}
-          </select>
-        </label>
-      </div>
-      <label className="flex flex-col gap-1 mb-2">
-        <span className="text-xs opacity-70">{targetLabel}</span>
-        <input
-          type="number" inputMode="decimal" min="0" step="any"
-          className="input input-bordered w-full"
-          placeholder={isPct ? '3' : '160'}
-          value={target}
-          onChange={(e) => setTarget(e.target.value)}
-          aria-label={targetLabel}
+        <Selector
+          label={t.settings.alertFrom}
+          options={options}
+          value={from}
+          onChange={(v) => { if (v) setFrom(v); }}
+          width="100%"
         />
-      </label>
+        <Selector
+          label={t.settings.alertTo}
+          options={options}
+          value={to}
+          onChange={(v) => { if (v) setTo(v); }}
+          width="100%"
+        />
+      </div>
+      {/* TextInput (not NumberInput): the target state is a string so
+          intermediate typing states survive untouched, exactly as the
+          native number input allowed; inputMode keeps the decimal
+          keypad on mobile and validation stays in the submit handlers
+          (parseFloat > 0), as before. */}
+      <TextInput
+        label={targetLabel}
+        inputMode="decimal"
+        placeholder={isPct ? '3' : '160'}
+        value={target}
+        onChange={(v) => setTarget(v)}
+        width="100%"
+        containerClassName="mb-2"
+      />
       <div className="flex gap-2 mb-2">
         <DirectionPicker
           direction={direction}
@@ -121,11 +132,20 @@ const AlertTargetForm: React.FC<AlertTargetFormProps> = ({
           aboveLabel={isPct ? t.settings.alertRises : undefined}
           belowLabel={isPct ? t.settings.alertFalls : undefined}
         />
-        <button type="button" className="btn btn-primary flex-1" onClick={onSubmit} disabled={submitDisabled} aria-label={submitName} title={submitName}>
-          <BellSvg className="size-5 shrink-0" />
-        </button>
+        {/* Astryx isDisabled is ARIA-only, so the disabled outcome is
+            also guarded in the click handler. */}
+        <Button
+          className="flex-1"
+          label={submitName}
+          tooltip={submitName}
+          variant="primary"
+          isIconOnly
+          icon={<BellSvg className="size-5 shrink-0" />}
+          isDisabled={submitDisabled}
+          onClick={() => { if (submitDisabled) return; onSubmit(); }}
+        />
       </div>
-    </>
+    </AstryxScope>
   );
 };
 
@@ -179,31 +199,29 @@ const PushAlertsTab: React.FC<{ currencies: string[]; baseCur: string }> = ({ cu
   return (
     <div>
       {perm !== 'granted' && perm !== 'unsupported' && (
-        <button type="button" className="btn btn-outline w-full mb-2" onClick={requestPermission}>
-          {t.settings.alertEnableNotifications}{perm === 'denied' ? ' (blocked — allow in browser settings)' : ''}
-        </button>
+        <AstryxScope className="mb-2">
+          <Button
+            label={`${t.settings.alertEnableNotifications}${perm === 'denied' ? ' (blocked — allow in browser settings)' : ''}`}
+            variant="secondary"
+            width="100%"
+            onClick={requestPermission}
+          />
+        </AstryxScope>
       )}
 
       {/* Alert kind: target rate vs 24h % move. Email alerts stay target-only —
           the server cron has no 24h-ago rates to compare against. */}
-      <div className="join w-full mb-2" role="radiogroup" aria-label={`${t.settings.alertKindTarget} / ${t.settings.alertKindPct}`}>
-        <button
-          type="button" role="radio" aria-checked={kind === 'target'}
-          className={`btn join-item flex-1 gap-1.5 ${kind === 'target' ? 'btn-primary' : 'btn-ghost'}`}
-          aria-label={t.settings.alertKindTarget} title={t.settings.alertKindTarget}
-          onClick={() => { vibrate(haptics); setKind('target'); }}
+      <AstryxScope className="w-full mb-2">
+        <SegmentedControl
+          layout="fill"
+          label={`${t.settings.alertKindTarget} / ${t.settings.alertKindPct}`}
+          value={kind}
+          onChange={(v) => { vibrate(haptics); setKind(v as AlertKind); }}
         >
-          <TargetSvg className="size-4 shrink-0" />
-        </button>
-        <button
-          type="button" role="radio" aria-checked={kind === 'pct'}
-          className={`btn join-item flex-1 gap-1.5 ${kind === 'pct' ? 'btn-primary' : 'btn-ghost'}`}
-          aria-label={t.settings.alertKindPct} title={t.settings.alertKindPct}
-          onClick={() => { vibrate(haptics); setKind('pct'); }}
-        >
-          <TrendUpSvg className="size-4 shrink-0" />
-        </button>
-      </div>
+          <SegmentedControlItem value="target" label={t.settings.alertKindTarget} isLabelHidden icon={<TargetSvg className="size-4 shrink-0" />} />
+          <SegmentedControlItem value="pct" label={t.settings.alertKindPct} isLabelHidden icon={<TrendUpSvg className="size-4 shrink-0" />} />
+        </SegmentedControl>
+      </AstryxScope>
 
       <AlertTargetForm
         currencies={currencies}
@@ -234,16 +252,18 @@ const PushAlertsTab: React.FC<{ currencies: string[]; baseCur: string }> = ({ cu
                 ) : (
                   <>1 {a.from.toUpperCase()} {a.direction === 'above' ? '≥' : '≤'} {a.target} {a.to.toUpperCase()}</>
                 )}
+                {/* Triggered badge stays native: it is an inline display
+                    badge inside a text row, not a control. */}
                 {a.triggered && <span className="badge badge-success badge-sm ml-2">{t.settings.alertTriggered}</span>}
               </span>
               {a.triggered && (
-                <button type="button" className="btn btn-ghost btn-xs" aria-label={t.settings.alertRearm} title={t.settings.alertRearm} onClick={() => { vibrate(haptics); setAlerts(prev => prev.map(x => x.id === a.id ? { ...x, triggered: false } : x)); }}>
-                  <ReverseSvg className="size-4" />
-                </button>
+                <AstryxScope className="shrink-0">
+                  <IconButton label={t.settings.alertRearm} tooltip={t.settings.alertRearm} variant="ghost" size="sm" icon={<ReverseSvg className="size-4" />} onClick={() => { vibrate(haptics); setAlerts(prev => prev.map(x => x.id === a.id ? { ...x, triggered: false } : x)); }} />
+                </AstryxScope>
               )}
-              <button type="button" className="btn btn-ghost btn-xs" aria-label={`${t.settings.alertDelete} 1 ${a.from.toUpperCase()} ${a.to.toUpperCase()}`} onClick={() => { vibrate(haptics); setCapHit(false); track('rate_alert_deleted', { from: a.from, to: a.to, via: 'push' }); setAlerts(prev => prev.filter(x => x.id !== a.id)); }}>
-                <CrossSvg className="size-4" />
-              </button>
+              <AstryxScope className="shrink-0">
+                <IconButton label={`${t.settings.alertDelete} 1 ${a.from.toUpperCase()} ${a.to.toUpperCase()}`} variant="ghost" size="sm" icon={<CrossSvg className="size-4" />} onClick={() => { vibrate(haptics); setCapHit(false); track('rate_alert_deleted', { from: a.from, to: a.to, via: 'push' }); setAlerts(prev => prev.filter(x => x.id !== a.id)); }} />
+              </AstryxScope>
             </li>
           ))}
         </ul>
@@ -291,17 +311,17 @@ const EmailAlertsTab: React.FC<{ currencies: string[]; baseCur: string }> = ({ c
       <p className="text-xs opacity-60 mb-2">
         One email when your target hits — no app open needed. One active alert per address.
       </p>
-      <label className="flex flex-col gap-1 mb-2">
-        <span className="text-xs opacity-70">Email</span>
-        <input
-          type="email" inputMode="email"
-          className="input input-bordered w-full"
+      <AstryxScope className="mb-2">
+        <TextInput
+          label="Email"
+          type="email"
+          inputMode="email"
           placeholder="you@example.com"
           value={email}
-          onChange={(e) => { setEmail(e.target.value); setStatus('idle'); }}
-          aria-label="Email for alerts"
+          onChange={(v) => { setEmail(v); setStatus('idle'); }}
+          width="100%"
         />
-      </label>
+      </AstryxScope>
       <AlertTargetForm
         currencies={currencies}
         from={from} to={to} target={target} direction={direction}
@@ -327,20 +347,22 @@ const AlertsSection: React.FC<{ currencies: string[]; baseCur: string }> = ({ cu
   const [tab, setTab] = useState<'push' | 'email'>('push');
   const [haptics] = useAtom(hapticsAtom);
   const t = useTranslation();
-  const cls = (name: 'push' | 'email') => `tab gap-1.5 ${tab === name ? 'tab-active' : ''}`;
   return (
     <div>
       <div className="label">
         <span className="label-text flex items-center gap-2"><BellSvg className="size-5" />{t.settings.rateAlerts}</span>
       </div>
-      <div role="tablist" aria-label={t.settings.rateAlerts} className="tabs tabs-boxed mb-2">
-        <button type="button" role="tab" aria-selected={tab === 'push'} aria-label={t.settings.alertTabPush} title={t.settings.alertTabPush} className={cls('push')} onClick={() => { vibrate(haptics); setTab('push'); }}>
-          <BellSvg className="size-4" />
-        </button>
-        <button type="button" role="tab" aria-selected={tab === 'email'} aria-label={t.settings.alertTabEmail} title={t.settings.alertTabEmail} className={cls('email')} onClick={() => { vibrate(haptics); setTab('email'); }}>
-          <MailSvg className="size-4" />
-        </button>
-      </div>
+      <AstryxScope className="mb-2">
+        <TabList
+          role="tablist"
+          aria-label={t.settings.rateAlerts}
+          value={tab}
+          onChange={(v) => { vibrate(haptics); setTab(v as 'push' | 'email'); }}
+        >
+          <Tab value="push" label={t.settings.alertTabPush} isLabelHidden icon={<BellSvg className="size-4" />} />
+          <Tab value="email" label={t.settings.alertTabEmail} isLabelHidden icon={<MailSvg className="size-4" />} />
+        </TabList>
+      </AstryxScope>
       {tab === 'push'
         ? <PushAlertsTab currencies={currencies} baseCur={baseCur} />
         : <EmailAlertsTab currencies={currencies} baseCur={baseCur} />}

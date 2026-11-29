@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import AstryxScope from '@/components/AstryxScope';
 import { DownloadSvg } from '@/lib/svgs';
+import { IconButton } from '@astryxdesign/core';
+import { useEffect, useState } from 'react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -31,19 +33,20 @@ export default function InstallButton() {
   return (
     <div data-tour="tour-install" className="w-full flex justify-center my-2 min-h-0">
       {deferred && (
-        <button
-          type="button"
-          className="btn btn-sm btn-primary"
-          aria-label="Install app"
-          title="Install app"
-          onClick={async () => {
-            await deferred.prompt();
-            await deferred.userChoice;
-            setDeferred(null);
-          }}
-        >
-          <DownloadSvg className="size-5" />
-        </button>
+        <AstryxScope>
+          <IconButton
+            label="Install app"
+            tooltip="Install app"
+            variant="primary"
+            size="sm"
+            icon={<DownloadSvg className="size-5" />}
+            onClick={async () => {
+              await deferred.prompt();
+              await deferred.userChoice;
+              setDeferred(null);
+            }}
+          />
+        </AstryxScope>
       )}
     </div>
   );

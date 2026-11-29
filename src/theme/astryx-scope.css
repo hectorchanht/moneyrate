@@ -1,0 +1,91 @@
+/*
+ * Astryx in MoneyRate (fleet optimization wave step 4, 2026-11-29).
+ *
+ * Import order (src/app/layout.tsx) is load-bearing: the Astryx sheets
+ * (@astryxdesign/core/astryx.css, @dawn-studio/astryx-theme/theme.css,
+ * then this file) are imported AFTER the Tailwind sheet
+ * (src/theme/globals.css) — the HuntSteals pilot's make-or-break rule.
+ *
+ * Scoping rule (pilot lesson 2): [data-astryx-theme] wraps CONTROL
+ * SUBTREES ONLY (a form, a toolbar cluster, an options list) — never
+ * whole panels — because the Dawn theme's @layer reset restyles
+ * h1–h6/p/small/code/hr inside the scope. Headings and prose stay the
+ * app's own. Use the AstryxScope component (src/components/AstryxScope.tsx).
+ *
+ * Mode: Astryx tokens resolve through light-dark(), driven by
+ * color-scheme on the scope. Dark is the default; the app's theme
+ * mechanism (ThemeApplier sets data-theme="light"|"dark" on <html>,
+ * resolving the user's dark/light/system preference) flips the scope.
+ */
+.astryx-scope {
+  color-scheme: dark;
+}
+:root[data-theme="light"] .astryx-scope {
+  color-scheme: light;
+}
+
+/*
+ * Preflight shield — Tailwind v3 (RealUFO step-2 inheritance item 1).
+ * MoneyRate is TW3, whose preflight is UNLAYERED and beats every Astryx
+ * cascade layer regardless of order/specificity, silently stripping
+ * Astryx controls' backgrounds/padding. Layering the preflight is not
+ * available in v3 (the plugin drops a @tailwind directive nested in
+ * @layer), so the preflight-contested properties are handed back to the
+ * layered cascade with revert-layer, inside Astryx scopes only. Layout
+ * properties the app sets on Astryx elements via utility classes
+ * (width/height/flex/min-width/margins) are deliberately NOT listed, so
+ * app overrides keep working. Outside a scope, nothing changes.
+ */
+[data-astryx-theme] :is(button, input, select, textarea),
+[data-astryx-theme] [class*="astryx-"] {
+  background-color: revert-layer;
+  background-image: revert-layer;
+  border-width: revert-layer;
+  border-style: revert-layer;
+  border-color: revert-layer;
+  padding: revert-layer;
+  color: revert-layer;
+  font-family: revert-layer;
+  font-size: revert-layer;
+  font-weight: revert-layer;
+  line-height: revert-layer;
+  letter-spacing: revert-layer;
+  cursor: revert-layer;
+}
+
+/*
+ * Brand mapping — tokens, never component overrides (PennyVest step-3
+ * recipe; mirrors src/theme/astryx-tokens.css).
+ *
+ * §8: MoneyRate's ONE accent is its brand blue (src/theme/theme.ts
+ * `primary`). The Dawn theme's teal is Dawn's default accent, not
+ * MoneyRate's, so inside scopes the accent family is re-pointed at the
+ * brand's mode pair: #0066cc on the cream light bases (white on-accent
+ * ≈5.9:1), #4da6ff on the dark bases (black on-accent ≈7.4:1) — the
+ * theme.ts primary dark/light values, contrast-checked. Surfaces map to
+ * the app's daisyUI theme vars so Astryx fields/cards sit in the app's
+ * own surface system (incl. its cream-swapped light bases); fonts map to
+ * the app's rendered stack plus the Dawn CJK fallbacks. Text/border/icon
+ * neutrals beyond these stay the theme's. This block is unlayered, so it
+ * beats the theme's @layer declarations inside MoneyRate scopes only —
+ * the canonical Dawn values in @dawn-studio/astryx-theme are untouched.
+ */
+.astryx-scope {
+  --color-accent: light-dark(#0066cc, #4da6ff);
+  --color-on-accent: light-dark(#ffffff, #000000);
+  --color-text-accent: light-dark(#0066cc, #4da6ff);
+  --color-icon-accent: light-dark(#0066cc, #4da6ff);
+  --color-accent-muted: light-dark(#0066cc29, #4da6ff2e);
+
+  --color-background-body: oklch(var(--b1));
+  --color-background-surface: oklch(var(--b1));
+  --color-background-card: oklch(var(--b2));
+  --color-background-popover: oklch(var(--b2));
+  --color-background-muted: oklch(var(--b3));
+  --color-text-primary: oklch(var(--bc));
+  --color-text-secondary: oklch(var(--bc) / 0.7);
+  --color-text-disabled: oklch(var(--bc) / 0.4);
+
+  --font-family-body: Arial, Helvetica, "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+  --font-family-heading: Arial, Helvetica, "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
+}

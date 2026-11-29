@@ -1,10 +1,12 @@
 "use client";
 
+import AstryxScope from "@/components/AstryxScope";
 import { useAtom } from "jotai";
 import { useTranslation } from "@/hooks/useTranslation";
 import { currency2DisplayAtom, hapticsAtom } from "@/lib/atoms";
 import { vibrate } from "@/lib/fns";
 import { BellSvg, DownloadSvg, GlobeSvg, ReverseSvg, TableSvg, XSvg } from "@/lib/svgs";
+import { Button, IconButton } from "@astryxdesign/core";
 import AlertsSection from "./RateAlerts";
 
 // Cross-border money toolkit — the small "life between currencies" strip
@@ -32,8 +34,15 @@ export default function ToolkitSection({ baseCur }: { baseCur: string }) {
   };
 
   const year = new Date().getFullYear();
-  const item =
-    "btn btn-sm shrink-0 whitespace-nowrap gap-1.5 text-[11px] px-2.5 btn-ghost border border-base-300";
+
+  // Each control gets its OWN AstryxScope (control subtrees only — the
+  // section label and layout stay native).
+  const scopeCls = "shrink-0";
+  const linkBtn = {
+    variant: "ghost" as const,
+    size: "sm" as const,
+    isIconOnly: true,
+  };
 
   return (
     <>
@@ -42,33 +51,29 @@ export default function ToolkitSection({ baseCur }: { baseCur: string }) {
         className="mb-2 mt-1 flex flex-wrap items-center gap-2 px-0.5 py-1"
       >
         <span className="text-[9px] uppercase tracking-wider opacity-40 shrink-0">{i18n.home.toolkit}</span>
-        <button type="button" onClick={openAlerts} className={item} aria-label={i18n.home.toolkitAlerts} title={i18n.home.toolkitAlerts}>
-          <BellSvg className="size-4" />
-        </button>
-        <a
-          href={`/api/tax-csv?base=${encodeURIComponent(baseCur.toUpperCase())}&year=${year}`}
-          className={item}
-          aria-label={i18n.home.toolkitTax} title={i18n.home.toolkitTax}
-        >
-          <DownloadSvg className="size-4" />
-        </a>
-        <a href="/trip" className={item} aria-label={i18n.home.toolkitTrip} title={i18n.home.toolkitTrip}>
-          <GlobeSvg className="size-4" />
-        </a>
-        <a href="/compare" className={item} aria-label={i18n.home.toolkitCompare} title={i18n.home.toolkitCompare}>
-          <ReverseSvg className="size-4" />
-        </a>
-        <a href="/batch" className={item} aria-label={i18n.home.toolkitBatch} title={i18n.home.toolkitBatch}>
-          <TableSvg className="size-4" />
-        </a>
+        <AstryxScope className={scopeCls}>
+          <IconButton label={i18n.home.toolkitAlerts} tooltip={i18n.home.toolkitAlerts} variant="ghost" size="sm" icon={<BellSvg className="size-4" />} onClick={openAlerts} />
+        </AstryxScope>
+        <AstryxScope className={scopeCls}>
+          <Button {...linkBtn} label={i18n.home.toolkitTax} tooltip={i18n.home.toolkitTax} icon={<DownloadSvg className="size-4" />} href={`/api/tax-csv?base=${encodeURIComponent(baseCur.toUpperCase())}&year=${year}`} />
+        </AstryxScope>
+        <AstryxScope className={scopeCls}>
+          <Button {...linkBtn} label={i18n.home.toolkitTrip} tooltip={i18n.home.toolkitTrip} icon={<GlobeSvg className="size-4" />} href="/trip" />
+        </AstryxScope>
+        <AstryxScope className={scopeCls}>
+          <Button {...linkBtn} label={i18n.home.toolkitCompare} tooltip={i18n.home.toolkitCompare} icon={<ReverseSvg className="size-4" />} href="/compare" />
+        </AstryxScope>
+        <AstryxScope className={scopeCls}>
+          <Button {...linkBtn} label={i18n.home.toolkitBatch} tooltip={i18n.home.toolkitBatch} icon={<TableSvg className="size-4" />} href="/batch" />
+        </AstryxScope>
       </section>
 
       <dialog id="rate_alerts_modal" className="modal" aria-label={i18n.settings.rateAlerts}>
         <div className="modal-box max-w-[460px] p-4">
           <form method="dialog">
-            <button type="submit" aria-label="Close" className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
-              <XSvg className="size-4" />
-            </button>
+            <AstryxScope className="absolute right-2 top-2 z-10">
+              <IconButton type="submit" label="Close" variant="ghost" size="sm" icon={<XSvg className="size-4" />} />
+            </AstryxScope>
           </form>
           <AlertsSection currencies={currency2Display} baseCur={baseCur} />
         </div>

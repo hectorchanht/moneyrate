@@ -26,6 +26,8 @@ import { track } from '@/lib/analytics';
 import { CopyFormat, Language, SortMode, ThemeMode } from '@/lib/types';
 import { useAtom } from 'jotai';
 import React, { useEffect, useMemo, useState } from 'react';
+import { Button, IconButton, Selector, Switch, TextInput, ToggleButton } from '@astryxdesign/core';
+import AstryxScope from './AstryxScope';
 import CountryImg from './CountryImg';
 import AlertsSection from './RateAlerts';
 
@@ -99,7 +101,8 @@ const ProSettings: React.FC = () => {
 
   const verify = async () => {
     const key = input.trim();
-    if (!key) return;
+    // Guard mirrors the old native `disabled` (Astryx isDisabled is ARIA-only).
+    if (!key || status === 'checking') return;
     setStatus('checking');
     try {
       const res = await fetch(`/api/license?key=${encodeURIComponent(key)}`);
@@ -138,28 +141,26 @@ const ProSettings: React.FC = () => {
         Unlimited rate alerts + white-label embeds. <a href="/api-docs#pro" className="link">Learn more</a>
       </p>
       {!pro && (
-        <a href={GUMROAD_PRO_URL} target="_blank" rel="noopener" className="btn btn-primary btn-sm w-full mb-2" onClick={() => track('pro_checkout_started', { location: 'settings_pro' })}>
-          ✦ Get Pro — $5/month
-        </a>
+        <AstryxScope className="mb-2">
+          <Button label="✦ Get Pro — $5/month" variant="primary" size="sm" width="100%" href={GUMROAD_PRO_URL} target="_blank" rel="noopener" onClick={() => track('pro_checkout_started', { location: 'settings_pro' })} />
+        </AstryxScope>
       )}
-      <div className="flex gap-2 mb-1">
-        <input
-          type="text"
-          className="input input-bordered input-sm flex-1 min-w-0 font-mono"
+      <AstryxScope className="flex gap-2 mb-1">
+        <TextInput
+          label="Pro license key"
+          isLabelHidden
+          size="sm"
           placeholder="Gumroad license key"
           value={input}
-          onChange={(e) => { setInput(e.target.value); setStatus('idle'); }}
-          aria-label="Pro license key"
+          onChange={(v) => { setInput(v); setStatus('idle'); }}
+          containerClassName="flex-1 min-w-0"
+          controlClassName="font-mono"
         />
-        <button type="button" className="btn btn-sm btn-primary shrink-0" onClick={verify} disabled={!input.trim() || status === 'checking'} aria-label={status === 'checking' ? 'Checking…' : pro ? 'Re-verify' : 'Activate'} title={status === 'checking' ? 'Checking…' : pro ? 'Re-verify' : 'Activate'}>
-          <CheckSvg className="size-5" />
-        </button>
+        <IconButton variant="primary" size="sm" onClick={verify} isDisabled={!input.trim() || status === 'checking'} label={status === 'checking' ? 'Checking…' : pro ? 'Re-verify' : 'Activate'} tooltip={status === 'checking' ? 'Checking…' : pro ? 'Re-verify' : 'Activate'} icon={<CheckSvg className="size-5" />} />
         {(pro || licenseKey) && (
-          <button type="button" className="btn btn-sm btn-ghost shrink-0" onClick={remove} aria-label="Remove" title="Remove">
-            <XSvg className="size-5" />
-          </button>
+          <IconButton variant="ghost" size="sm" onClick={remove} label="Remove" tooltip="Remove" icon={<XSvg className="size-5" />} />
         )}
-      </div>
+      </AstryxScope>
       {status === 'bad' && (
         <p className="text-xs text-error mb-1">That key didn&apos;t verify — check it and try again.</p>
       )}
@@ -213,7 +214,8 @@ const SponsoredStripSettings: React.FC = () => {
 
   const verify = async () => {
     const key = input.trim();
-    if (!key) return;
+    // Guard mirrors the old native `disabled` (Astryx isDisabled is ARIA-only).
+    if (!key || status === 'checking') return;
     setStatus('checking');
     try {
       const res = await fetch('/api/verify-tip', {
@@ -290,16 +292,12 @@ const SponsoredStripSettings: React.FC = () => {
       </div>
       {supporter ? (
         <>
-          <label className="flex items-center gap-3 mb-1 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              className="toggle toggle-primary"
-              checked={hideStrip}
-              onChange={toggleHideStrip}
-              aria-label={t.settings.supporterHideStrip}
-            />
+          <div className="flex items-center gap-3 mb-1 select-none">
+            <AstryxScope className="shrink-0">
+              <Switch label={t.settings.supporterHideStrip} isLabelHidden value={hideStrip} onChange={() => toggleHideStrip()} />
+            </AstryxScope>
             <span className="text-sm">{t.settings.supporterHideStrip}</span>
-          </label>
+          </div>
           <p className="text-xs opacity-60 mb-2">{t.settings.supporterHideStripNote}</p>
         </>
       ) : (
@@ -307,38 +305,38 @@ const SponsoredStripSettings: React.FC = () => {
           Tipped us on Gumroad? Enter the license key from your purchase receipt email to hide the tip jar strip.
         </p>
       )}
-      <div className="flex gap-2 mb-1">
-        <input
-          type="text"
-          className="input input-bordered input-sm flex-1 min-w-0 font-mono"
+      <AstryxScope className="flex gap-2 mb-1">
+        <TextInput
+          label="Tip license key"
+          isLabelHidden
+          size="sm"
           placeholder="Tip license key"
           value={input}
-          onChange={(e) => { setInput(e.target.value); setStatus('idle'); }}
-          aria-label="Tip license key"
+          onChange={(v) => { setInput(v); setStatus('idle'); }}
+          containerClassName="flex-1 min-w-0"
+          controlClassName="font-mono"
         />
         {!supporter && (
-          <button
-            type="button"
-            className="btn btn-sm btn-primary shrink-0"
+          <IconButton
+            variant="primary"
+            size="sm"
             onClick={verify}
-            disabled={!input.trim() || status === 'checking'}
-            aria-label={status === 'checking' ? 'Checking…' : 'Verify'}
-            title={status === 'checking' ? 'Checking…' : 'Verify'}
-          >
-            <CheckSvg className="size-5" />
-          </button>
+            isDisabled={!input.trim() || status === 'checking'}
+            label={status === 'checking' ? 'Checking…' : 'Verify'}
+            tooltip={status === 'checking' ? 'Checking…' : 'Verify'}
+            icon={<CheckSvg className="size-5" />}
+          />
         )}
-        <button
-          type="button"
-          className="btn btn-sm btn-ghost shrink-0"
+        <IconButton
+          variant="ghost"
+          size="sm"
           onClick={copyKey}
-          disabled={!input.trim()}
-          title="Copy the key for use on another device or app"
-          aria-label="Copy tip license key"
-        >
-          {copied ? <CheckSvg className="size-5" /> : <CopySvg className="size-5" />}
-        </button>
-      </div>
+          isDisabled={!input.trim()}
+          tooltip="Copy the key for use on another device or app"
+          label="Copy tip license key"
+          icon={copied ? <CheckSvg className="size-5" /> : <CopySvg className="size-5" />}
+        />
+      </AstryxScope>
       {status === 'bad' && !supporter && (
         <p className="text-xs text-error mb-1">That key didn&apos;t verify — check the license key in your Gumroad receipt email.</p>
       )}
@@ -359,34 +357,38 @@ const Section: React.FC<{ title?: string; children: React.ReactNode }> = ({ titl
 );
 
 const ToggleRow: React.FC<{ label: string; hint?: string; checked: boolean; onChange: () => void }> = ({ label, hint, checked, onChange }) => (
-  <label className="flex cursor-pointer items-center justify-between gap-3 py-2.5">
+  <div className="flex items-center justify-between gap-3 py-2.5">
     <span className="min-w-0">
       <span className="block text-sm">{label}</span>
       {hint && <span className="mt-0.5 block text-xs opacity-60">{hint}</span>}
     </span>
-    <input type="checkbox" className="toggle toggle-primary shrink-0" checked={checked} onChange={onChange} aria-label={label} />
-  </label>
+    <AstryxScope className="shrink-0">
+      <Switch label={label} isLabelHidden value={checked} onChange={() => onChange()} />
+    </AstryxScope>
+  </div>
 );
 
 const SelectRow: React.FC<{ id: string; label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }> = ({ id, label, value, onChange, options }) => (
   <div className="py-2.5">
-    <label htmlFor={id} className="mb-1.5 block text-sm">{label}</label>
-    <select id={id} className="select select-bordered select-sm w-full" value={value} onChange={(e) => onChange(e.target.value)}>
-      {options.map(({ value: v, label: l }) => <option value={v} key={v}>{l}</option>)}
-    </select>
+    <AstryxScope>
+      <Selector id={id} label={label} value={value} onChange={onChange} options={options} />
+    </AstryxScope>
   </div>
 );
 
-const NumberRow: React.FC<{ label: string; hint?: string; value: number; min?: number; onChange: (v: number) => void }> = ({ label, hint, value, min, onChange }) => (
-  <label className="flex items-center justify-between gap-3 py-2.5">
+const NumberRow: React.FC<{ label: string; hint?: string; value: number; min?: number; onChange: (v: number) => void }> = ({ label, hint, value, onChange }) => (
+  <div className="flex items-center justify-between gap-3 py-2.5">
     <span className="min-w-0">
       <span className="block text-sm">{label}</span>
       {hint && <span className="mt-0.5 block text-xs opacity-60">{hint}</span>}
     </span>
-    <input type="number" className="input input-bordered input-sm w-28 shrink-0 text-right tabular-nums"
-      value={value} min={min} aria-label={label}
-      onChange={(e) => { const v = parseInt(e.target.value); onChange(isNaN(v) ? 0 : v); }} />
-  </label>
+    <AstryxScope className="w-28 shrink-0">
+      <TextInput label={label} isLabelHidden size="sm" inputMode="numeric"
+        value={String(value)}
+        onChange={(v) => { const n = parseInt(v); onChange(isNaN(n) ? 0 : n); }}
+        controlClassName="text-right tabular-nums" />
+    </AstryxScope>
+  </div>
 );
 
 
@@ -473,10 +475,12 @@ const CurrencySetting: React.FC<{ baseCur: string }> = ({ baseCur }) => {
         <ToggleRow label={t.settings.editList} hint={t.settings.editListHint}
           checked={isEditing} onChange={() => setIsEditing(!isEditing)} />
         <div className="py-2.5">
-          <label htmlFor="settings-currencies" className="mb-1.5 block text-xs opacity-60">{t.settings.currenciesHint}</label>
-          <input id="settings-currencies" type="text" className="input input-bordered input-sm w-full font-mono"
-            value={currency2Display.filter(Boolean).join(', ')}
-            onChange={(d) => setCurrency2Display(d.target.value.split(',').map(c => c.trim()).filter(Boolean))} />
+          <AstryxScope>
+            <TextInput id="settings-currencies" label={t.settings.currenciesHint} size="sm"
+              value={currency2Display.filter(Boolean).join(', ')}
+              onChange={(v) => setCurrency2Display(v.split(',').map(c => c.trim()).filter(Boolean))}
+              controlClassName="font-mono" />
+          </AstryxScope>
         </div>
       </Section>
 
@@ -510,9 +514,9 @@ const CurrencySetting: React.FC<{ baseCur: string }> = ({ baseCur }) => {
 
       <Section title={t.settings.sectionDanger}>
         <div className="py-2.5">
-          <button type="button" className="btn btn-error btn-outline btn-sm w-full" onClick={resetAllSettings}>
-            {t.settings.resetAllSettings}
-          </button>
+          <AstryxScope>
+            <Button label={t.settings.resetAllSettings} variant="destructive" size="sm" width="100%" onClick={resetAllSettings} />
+          </AstryxScope>
         </div>
       </Section>
     </div>
@@ -544,14 +548,16 @@ const CurrencyListTable: React.FC<CurrencyListTableProps> = ({ data }) => {
 
   return <div className="overflow-x-auto">
     {/* NOTE (v1): English-only placeholder; the site's 30 locales fall back to it. */}
-    <input
-      type="text"
-      value={filter}
-      onChange={(e) => setFilter(e.target.value)}
-      placeholder="Filter currencies…"
-      aria-label="Filter currencies"
-      className="input input-bordered input-sm w-full mb-2"
-    />
+    <AstryxScope className="mb-2">
+      <TextInput
+        label="Filter currencies"
+        isLabelHidden
+        size="sm"
+        value={filter}
+        onChange={(v) => setFilter(v)}
+        placeholder="Filter currencies…"
+      />
+    </AstryxScope>
     <table className="table">
       <thead>
         <tr>
@@ -566,19 +572,17 @@ const CurrencyListTable: React.FC<CurrencyListTableProps> = ({ data }) => {
           const listed = currency2Display.includes(code);
           return <tr className="hover" key={code}>
             <td className='py-0 pl-0'>
-              {/* Real <button>s (not bare SVGs): keyboard-focusable, named for
-                  screen readers, and a 44px touch target. */}
-              <button
-                type="button"
-                onClick={() => listed ? removeCurrency2Display(code) : addCurrency2Display(code)}
-                aria-label={listed ? `Remove ${code.toUpperCase()} from list` : `Add ${code.toUpperCase()} to list`}
-                aria-pressed={listed}
-                className="flex items-center justify-center p-2 -m-1 cursor-pointer"
-              >
-                {listed
-                  ? <CrossSvg className={'size-6'} />
-                  : <AddSvg className={'size-6'} />}
-              </button>
+              {/* ToggleButton: keyboard-focusable, named for screen readers
+                  (label), pressed state exposed via isPressed. */}
+              <AstryxScope>
+                <ToggleButton
+                  label={listed ? `Remove ${code.toUpperCase()} from list` : `Add ${code.toUpperCase()} to list`}
+                  isPressed={listed}
+                  isIconOnly
+                  icon={listed ? <CrossSvg className={'size-6'} /> : <AddSvg className={'size-6'} />}
+                  onPressedChange={() => listed ? removeCurrency2Display(code) : addCurrency2Display(code)}
+                />
+              </AstryxScope>
             </td>
             <td className='p-0'><CountryImg code={code} /></td>
             <td className='px-0 text-center'>{code}</td>

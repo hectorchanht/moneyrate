@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { IconButton, Selector, TextArea } from '@astryxdesign/core';
+import AstryxScope from '@/components/AstryxScope';
 import { useTranslation } from '@/hooks/useTranslation';
 import { BackSvg, ReverseSvg, XSvg } from '@/lib/svgs';
 import { POPULAR_CURRENCIES, fetchPairRate, parseBatchAmounts } from '@/lib/tools';
@@ -31,7 +33,8 @@ export default function BatchPage() {
   };
 
   const convert = async () => {
-    if (amounts.length === 0 || from === to) return;
+    // Guard mirrors the old native `disabled` (Astryx isDisabled is ARIA-only).
+    if (amounts.length === 0 || from === to || loading) return;
     setLoading(true);
     const rate = await fetchPairRate(from, to);
     setRows(rate === undefined ? null : amounts.map(a => ({ amount: a, converted: a * rate })));
@@ -44,59 +47,62 @@ export default function BatchPage() {
   return (
     <main className="mx-auto max-w-xl px-3 py-4">
       <div className="flex items-center gap-2 mb-4">
-        <Link href="/" className="btn btn-ghost btn-sm btn-circle shrink-0" aria-label="Back">
-          <BackSvg className="size-5" />
-        </Link>
+        <AstryxScope className="shrink-0">
+          <IconButton as={Link} href="/" label="Back" icon={<BackSvg className="size-5" />} variant="ghost" />
+        </AstryxScope>
         <h1 className="text-xl font-semibold truncate">{t.batchTitle}</h1>
       </div>
 
       <div className="grid grid-cols-2 gap-2 mb-2">
-        <label className="flex flex-col gap-1">
-          <span className="text-xs opacity-70">{t.batchFrom}</span>
-          <select className="select select-bordered w-full" value={from} onChange={e => setFrom(e.target.value)}>
-            {POPULAR_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-xs opacity-70">{t.batchTo}</span>
-          <select className="select select-bordered w-full" value={to} onChange={e => setTo(e.target.value)}>
-            {POPULAR_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
+        <AstryxScope>
+          <Selector label={t.batchFrom} options={[...POPULAR_CURRENCIES]} value={from} onChange={setFrom} />
+        </AstryxScope>
+        <AstryxScope>
+          <Selector label={t.batchTo} options={[...POPULAR_CURRENCIES]} value={to} onChange={setTo} />
+        </AstryxScope>
       </div>
 
-      <label className="flex flex-col gap-1 mb-2">
-        <span className="text-xs opacity-70">{t.batchAmounts.replace('{n}', String(amounts.length))}</span>
-        <textarea
-          className="textarea textarea-bordered w-full h-32 tabular-nums"
+      <AstryxScope className="mb-2">
+        <TextArea
+          label={t.batchAmounts.replace('{n}', String(amounts.length))}
+          value={text}
+          onChange={(v) => onText(v)}
           placeholder={t.batchPlaceholder}
-          value={text} onChange={e => onText(e.target.value)}
+          rows={6}
+          controlClassName="tabular-nums"
         />
-      </label>
+      </AstryxScope>
 
       {parsed.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-2">
-          {parsed.map((a, i) => dropped.has(i) ? null : (
-            <span key={i} className="badge badge-lg gap-1 tabular-nums py-3 pl-3">
-              {fmt(a)}
-              <button
-                type="button"
-                aria-label={t.batchRemoveAmount.replace('{n}', fmt(a))}
-                className="btn btn-ghost btn-xs btn-circle"
-                onClick={() => setDropped(prev => { const next = new Set(prev); next.add(i); return next; })}
-              >
-                <XSvg className="size-3.5" />
-              </button>
-            </span>
-          ))}
-        </div>
+        <AstryxScope className="mb-2">
+          <div className="flex flex-wrap gap-1.5">
+            {parsed.map((a, i) => dropped.has(i) ? null : (
+              <span key={i} className="badge badge-lg gap-1 tabular-nums py-3 pl-3">
+                {fmt(a)}
+                <IconButton
+                  label={t.batchRemoveAmount.replace('{n}', fmt(a))}
+                  icon={<XSvg className="size-3.5" />}
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDropped(prev => { const next = new Set(prev); next.add(i); return next; })}
+                />
+              </span>
+            ))}
+          </div>
+        </AstryxScope>
       )}
 
-      <button type="button" className="btn btn-primary w-full mb-4"
-        onClick={convert} disabled={amounts.length === 0 || from === to || loading}
-        aria-label={loading ? t.batchLoading : t.batchConvert} title={loading ? t.batchLoading : t.batchConvert}>
-        <ReverseSvg className="size-5" />
-      </button>
+      <AstryxScope className="mb-4">
+        <IconButton
+          variant="primary"
+          width="100%"
+          label={loading ? t.batchLoading : t.batchConvert}
+          tooltip={loading ? t.batchLoading : t.batchConvert}
+          icon={<ReverseSvg className="size-5" />}
+          onClick={convert}
+          isDisabled={amounts.length === 0 || from === to || loading}
+        />
+      </AstryxScope>
 
       {rows && (
         rows.length === 0 ? (

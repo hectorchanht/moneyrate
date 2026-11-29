@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import useSWR from 'swr';
+import { Button, IconButton } from '@astryxdesign/core';
+import AstryxScope from '@/components/AstryxScope';
 import { showASCIIArt } from '@/lib/fns';
 import { track } from '@/lib/analytics';
 import { BackSvg, DownloadSvg, ReverseSvg } from '@/lib/svgs';
@@ -177,34 +179,27 @@ const CurrencyChart = () => {
       {/* Header: back to converter + pair title + actions. The API title
           ("1 USD = ? CAD") reads like a bug, so the label is built from q. */}
       <div className="flex items-center gap-2 mb-2">
-        <Link
-          href="/"
-          aria-label="Back to converter"
-          title="Back to converter"
-          className="btn btn-ghost btn-sm btn-circle shrink-0"
-        >
-          <BackSvg className="size-5" />
-        </Link>
+        <AstryxScope className="shrink-0">
+          <IconButton as={Link} href="/" label="Back to converter" tooltip="Back to converter" icon={<BackSvg className="size-5" />} variant="ghost" size="sm" />
+        </AstryxScope>
         <h1 className="text-xl font-semibold truncate tabular-nums">
           {q ? q.split('-').join(' → ') : 'Chart'}
         </h1>
         <div className="flex-1" />
 
-        <button type="button" aria-label="Reverse currency pair" title="Reverse currency pair" onClick={() => {
-          const parts = (q ?? '').split('-');
-          track('pair_swapped', { from: parts[0] ?? '', to: parts[1] ?? '' });
-          // Brief delay so the analytics beacon flushes before the redirect.
-          setTimeout(() => {
-            // redirect to /chart?base-target
-            window.location.href = `/chart?q=${encodeURIComponent(`${parts[1]}-${parts[0]}`)}`;
-          }, 300);
-        }}>
-          <ReverseSvg className='cursor-pointer w-[24px] h-[24px]' />
-        </button>
+        <AstryxScope className="flex gap-2">
+          <IconButton label="Reverse currency pair" tooltip="Reverse currency pair" variant="ghost" icon={<ReverseSvg className='w-[24px] h-[24px]' />} onClick={() => {
+            const parts = (q ?? '').split('-');
+            track('pair_swapped', { from: parts[0] ?? '', to: parts[1] ?? '' });
+            // Brief delay so the analytics beacon flushes before the redirect.
+            setTimeout(() => {
+              // redirect to /chart?base-target
+              window.location.href = `/chart?q=${encodeURIComponent(`${parts[1]}-${parts[0]}`)}`;
+            }, 300);
+          }} />
 
-        <button type="button" aria-label="Download CSV" title="Download CSV" onClick={exportToCSV}>
-          <DownloadSvg className='cursor-pointer w-[24px] h-[24px]' />
-        </button>
+          <IconButton label="Download CSV" tooltip="Download CSV" variant="ghost" icon={<DownloadSvg className='w-[24px] h-[24px]' />} onClick={exportToCSV} />
+        </AstryxScope>
       </div>
 
       {/* Range slider for selecting start and end timestamps */}
@@ -229,13 +224,11 @@ const CurrencyChart = () => {
         />
       </div>
 
-      <div className="flex justify-center gap-2 mb-4">
+      <AstryxScope className="flex justify-center gap-2 mb-4">
         {rangePresets.map(({ label, years }) => (
-          <button key={label} type="button" className="btn btn-sm min-w-[52px]" onClick={() => applyRange(years)}>
-            {label}
-          </button>
+          <Button key={label} label={label} size="sm" width={52} onClick={() => applyRange(years)} />
         ))}
-      </div>
+      </AstryxScope>
 
       {/* Full-bleed: -mx cancels the outer container's px so the chart uses
           every pixel edge to edge (mobile px-2 / sm px-1 / md px-2). */}

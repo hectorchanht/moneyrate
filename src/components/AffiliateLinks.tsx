@@ -15,6 +15,12 @@ import { TIP_JAR_URL, hasTipJarLink } from "@/lib/affiliates";
 // thing — Hector's own tip jar, the voluntary "buy me a coffee" channel.
 // (Component name kept for import stability.)
 //
+// Astryx migration note (fleet step 4): the tip-jar CTA deliberately stays
+// NATIVE. Its exact brand background (#F0A832, hover #d9972a, black text)
+// is the tip jar's identity; no Astryx Button variant can express that
+// custom color (the scope theme maps primary to the brand-blue accent),
+// and recoloring the CTA was not part of the migration.
+//
 // The strip hides ONLY on the explicit opt-in flag: supporters flip "Hide
 // sponsored strip" in Settings → Supporter, which sets localStorage
 // "dawn_sponsored_hidden" and dispatches a "dawn-sponsored-visibility"
