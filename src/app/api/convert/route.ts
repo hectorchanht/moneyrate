@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { FRANKFURTER_API_BASE } from '@/lib/api';
 import { getFrankfurterPairRate } from '@/lib/fxRates';
-import { resolveTier } from '@/lib/license';
+import { resolveTierDetail } from '@/lib/license';
 import {
   FREE_DAILY_LIMIT,
   PAID_DAILY_LIMIT,
@@ -51,17 +51,21 @@ export async function GET(request: Request) {
 
   // Tier: paid only with a valid Gumroad license key; invalid keys fall back
   // to free silently (friendly API, no hard error). Shared with /api/license.
-  const tier = await resolveTier(licenseKey, ip);
+  // The fleet tester key resolves to the paid limit too, but is labelled
+  // 'tester' in the X-Tier header and the body so its traffic is never
+  // counted as a real customer's.
+  const { tier, tester } = await resolveTierDetail(licenseKey, ip);
+  const tierLabel = tester ? 'tester' : tier;
   const limit = tier === 'paid' ? PAID_DAILY_LIMIT : FREE_DAILY_LIMIT;
 
   const { allowed, remaining } = checkLimit(ip, limit);
   if (!allowed) {
     return NextResponse.json(
       {
-        error: `Daily limit reached (${limit.toLocaleString()} req/day/IP on the ${tier} tier).`,
+        error: `Daily limit reached (${limit.toLocaleString()} req/day/IP on the ${tierLabel} tier).`,
         upgrade: 'https://moneyrate.lol/api-docs#paid',
       },
-      { status: 429, headers: rateHeaders(limit, 0, tier) }
+      { status: 429, headers: rateHeaders(limit, 0, tierLabel) }
     );
   }
 
@@ -130,7 +134,7 @@ export async function GET(request: Request) {
   if (rate === null) {
     return NextResponse.json(
       { error: `No rate available for ${from}→${to}.` },
-      { status: 404, headers: rateHeaders(limit, remaining, tier) }
+      { status: 404, headers: rateHeaders(limit, remaining, tierLabel) }
     );
   }
 
@@ -138,7 +142,7 @@ export async function GET(request: Request) {
   if (!isFinite(result)) {
     return NextResponse.json(
       { error: 'Conversion overflowed — try a smaller amount.' },
-      { status: 502, headers: rateHeaders(limit, remaining, tier) }
+      { status: 502, headers: rateHeaders(limit, remaining, tierLabel) }
     );
   }
   return NextResponse.json(
@@ -151,11 +155,11 @@ export async function GET(request: Request) {
       rateDate,
       source,
       timestamp: new Date().toISOString(),
-      tier,
+      tier: tierLabel,
     },
     {
       headers: {
-        ...rateHeaders(limit, remaining, tier),
+        ...rateHeaders(limit, remaining, tierLabel),
         // The body is a daily fixing: shared caches (the CDN in front of
         // this function) may serve the identical URL for an hour and
         // revalidate in the background for a day, so repeat conversions

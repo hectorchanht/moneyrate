@@ -32,11 +32,61 @@ export async function verifyGumroadLicense(key: string): Promise<boolean> {
   }
 }
 
-// 'paid' only with a valid Gumroad license key; anything else falls back to
-// 'free' silently. Results cached 1h/key; verification attempts are per-IP
-// budgeted so junk keys can't burn the Gumroad API quota freely.
+// Tester unlock (2026-11-30 — Dawn canon: one fleet-wide tester
+// code unlocks every paid surface while there are no real players
+// yet). The tester code is recognised HERE, in the one verification
+// layer every paid surface shares (/api/convert, /api/license,
+// /api/tax-csv, /embed), as a never-expiring tester Pro key. The
+// code itself is never written into this (public) source: only its
+// SHA-256 hash is, and the comparison runs on hashes. Setting the
+// TESTER_UNLOCK_CODE env var on a deployment overrides the hash
+// with a plaintext code for that deployment (rotation without a
+// code change); revocation is removing the override / rotating
+// the hash and redeploying — and in the app, removing the key from
+// Settings locks Pro again on the spot. A tester key never touches
+// Gumroad — no verify-budget burn, no key minted on Gumroad's
+// side — and callers label its traffic 'tester' rather than
+// 'paid', so tester use stays separable from real customers in
+// logs and analytics.
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+// SHA-256 of the fleet tester code (trimmed + uppercased form).
+const TESTER_CODE_SHA256 = '565322e5a551ec75203e64873e0c2452eac51dd6aacef20e736216abe23508f5';
+
+export function testerHashMatches(key: string, hashHex: string): boolean {
+  if (!key) return false;
+  const digest = createHash('sha256').update(key.trim().toUpperCase()).digest();
+  const expected = Buffer.from(hashHex, 'hex');
+  return digest.length === expected.length && timingSafeEqual(digest, expected);
+}
+
+export function isTesterKey(key: string): boolean {
+  if (!key) return false;
+  const override = (process.env.TESTER_UNLOCK_CODE || '').trim();
+  if (override) return key.trim().toUpperCase() === override.toUpperCase();
+  return testerHashMatches(key, TESTER_CODE_SHA256);
+}
+
+export interface TierDetail {
+  tier: 'free' | 'paid';
+  tester: boolean;
+}
+
+export async function resolveTierDetail(licenseKey: string, ip: string): Promise<TierDetail> {
+  if (!licenseKey) return { tier: 'free', tester: false };
+  if (isTesterKey(licenseKey)) return { tier: 'paid', tester: true };
+  return { tier: await resolveGumroadTier(licenseKey, ip), tester: false };
+}
+
+// 'paid' only with a valid Gumroad license key (or the tester key
+// above); anything else falls back to 'free' silently. Results
+// cached 1h/key; verification attempts are per-IP budgeted so junk
+// keys can't burn the Gumroad API quota freely.
 export async function resolveTier(licenseKey: string, ip: string): Promise<'free' | 'paid'> {
-  if (!licenseKey) return 'free';
+  return (await resolveTierDetail(licenseKey, ip)).tier;
+}
+
+async function resolveGumroadTier(licenseKey: string, ip: string): Promise<'free' | 'paid'> {
   const cached = licenseCache.get(licenseKey);
   if (cached && Date.now() <= cached.exp) {
     return cached.valid ? 'paid' : 'free';

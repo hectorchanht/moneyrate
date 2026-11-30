@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { resolveTier } from '@/lib/license';
+import { resolveTierDetail } from '@/lib/license';
 import {
   TAXCSV_DAILY_LIMIT,
   checkLimit,
@@ -78,7 +78,10 @@ export async function GET(request: Request) {
   }
 
   // Historical years are a Pro feature; the current year is free.
-  const tier = await resolveTier(key, ip);
+  // The fleet tester key passes the gate as paid and is labelled
+  // 'tester' in the rate headers (see lib/license).
+  const { tier, tester } = await resolveTierDetail(key, ip);
+  const tierLabel = tester ? 'tester' : tier;
   if (y !== nowYear && tier !== 'paid') {
     return NextResponse.json(
       {
@@ -132,7 +135,7 @@ export async function GET(request: Request) {
       'Cache-Control': immutable
         ? 'public, max-age=31536000, immutable'
         : 'public, max-age=3600, stale-while-revalidate=86400',
-      ...rateHeaders(TAXCSV_DAILY_LIMIT, remaining, tier),
+      ...rateHeaders(TAXCSV_DAILY_LIMIT, remaining, tierLabel),
     },
   });
 }
