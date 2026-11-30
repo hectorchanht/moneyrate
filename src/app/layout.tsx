@@ -60,6 +60,9 @@ export default function RootLayout({
         <meta name="theme-color" content="#000000" />
         {/* Cloudflare Web Analytics */}<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e8873286003041bfbe3864846b3f3f39"}'></script>
         <link rel="preconnect" href={`https://latest.${CURRENCY_API_HOST}`} crossOrigin="anonymous" />
+              {/* Dawn Analytics (PostHog) — standard: dawn-game-analytics-standard.md */}
+        <script defer src="/dawn-analytics.js" />
+        <script dangerouslySetInnerHTML={{ __html: 'window.addEventListener("load",function(){try{if(window.DA){DA.init({game:"moneyrate",type:"app",version:"analytics-v1"});DA.track("pageview",{page:location.pathname});}}catch(e){}});' }} />
       </head>
       <body className="antialiased">
         <ServiceWorkerRegister />
