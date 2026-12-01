@@ -28,7 +28,7 @@ jobs:
         run: echo "VERSION=${GITHUB_REF#refs/tags/mcp-v}" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version-file: .nvmrc
           registry-url: "https://registry.npmjs.org"
       - name: Smoke-test + publish MCP server
         working-directory: mcp
@@ -50,7 +50,7 @@ jobs:
         run: echo "VERSION=${GITHUB_REF#refs/tags/sdk-v}" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version-file: .nvmrc
           registry-url: "https://registry.npmjs.org"
       - name: Build + test + publish JS SDK
         working-directory: sdk/js
