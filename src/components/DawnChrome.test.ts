@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { region } from "./DawnChrome";
 import chromeHtml from "../chrome/dawn-chrome.html?raw";
 import home from "../app/page.tsx?raw";
-import embed from "../app/embed/page.tsx?raw";
+import embed from "../app/embed/route.ts?raw";
 import dawnChrome from "./DawnChrome.tsx?raw";
 
 describe("dawn chrome", () => {
