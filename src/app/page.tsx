@@ -1,5 +1,6 @@
 "use client";
 
+import { DawnFooter } from "@/components/DawnChrome";
 import { Button, IconButton } from '@astryxdesign/core';
 import AstryxScope from '@/components/AstryxScope';
 import CurrencyListModal, { languageOptions } from '@/components/CurrencyListModal';
@@ -834,14 +835,15 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="m-auto w-full max-w-[800px] px-4 pb-4">
+      <div className="m-auto w-full max-w-[800px] px-4 pb-4">
         <InstallButton />
         <p className="mt-2 text-center text-sm opacity-70">
           <a href="https://dawnstudio.app/#manifesto" target="_blank" rel="noreferrer" className="link link-hover">
             {i18n.home.whyFree}
           </a>
         </p>
-      </footer>
+      </div>
+      <DawnFooter />
     </div>
   )
 }

@@ -1,0 +1,42 @@
+{
+  "$schema-note": "Props for the shared Dawn chrome on moneyrate (home). Component: https://dawnstudio.app/lib/dawn-chrome/v1/dawn-chrome.mjs. src/chrome/dawn-chrome.html carries the style + footer regions; src/components/DawnChrome.tsx renders them verbatim, markers included, on the home page (SSR HTML is checkable). header:false — the converter keeps its own controls; /embed stays chrome-free. Edit props here, then: node scripts/dawn-chrome.mjs sync",
+  "brand": {
+    "name": "MoneyRate",
+    "href": "/"
+  },
+  "maxWidth": "768px",
+  "header": false,
+  "footer": {
+    "tagline": "<strong>MoneyRate</strong> · live exchange rates, converter and charts · a Dawn Studio product",
+    "links": [
+      {
+        "href": "/compare",
+        "label": "Compare"
+      },
+      {
+        "href": "/chart",
+        "label": "Charts"
+      },
+      {
+        "href": "/batch",
+        "label": "Batch"
+      },
+      {
+        "href": "/trip",
+        "label": "Trip"
+      },
+      {
+        "href": "/api-docs",
+        "label": "API"
+      },
+      {
+        "href": "https://github.com/hectorchanht/moneyrate",
+        "label": "Source",
+        "external": true
+      }
+    ]
+  },
+  "pages": [
+    "src/chrome/dawn-chrome.html"
+  ]
+}
