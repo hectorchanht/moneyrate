@@ -89,12 +89,15 @@ export async function GET(request: Request) {
 
   // Yahoo emits null closes for some tickers; a flipped null becomes
   // Infinity and breaks the recharts scale — drop non-finite points.
+  // dd/mm/yyyy of the UTC day. Pinned to UTC so the label does not depend on
+  // the server's TZ (Vercel runs UTC; a local dev box in PST shifted it a day).
+  const utcDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC' });
   const chartData = timestamp
     .map((t: number, i: number) => {
       const raw = close[i];
       const value = raw == null ? NaN : is_flip ? 1 / raw : raw;
       return {
-        date: new Intl.DateTimeFormat('en-GB').format(new Date(t * 1000)), // Format timestamp to dd/mm/yyyy
+        date: utcDate.format(new Date(t * 1000)),
         value,
         timestamp: t,
       };

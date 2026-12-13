@@ -20,4 +20,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run test:run
         env:
-          TZ: UTC
+          # Deliberately NOT UTC: runners default to UTC, which would hide a
+          # host-TZ dependency (currencyChart labelled dates in local time until
+          # the route pinned timeZone: 'UTC'). Its seam test only bites off-UTC.
+          TZ: Asia/Tokyo

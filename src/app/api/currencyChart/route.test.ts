@@ -45,6 +45,14 @@ describe('GET /api/currencyChart', () => {
     ]);
   });
 
+  // Seam: the date label is the UTC day whatever the host TZ. 86399 = 1970-01-01
+  // 23:59:59 UTC (01/01 in PST, 02/01 in Tokyo if formatted in local time).
+  it('labels dates by UTC day, independent of host timezone', async () => {
+    vi.stubGlobal('fetch', mockFetchByTicker({ 'USDCAD=X': chartResult([1, 2], [0, 86399]) }));
+    const body = await (await GET(req('USD-CAD'))).json();
+    expect(body.data.map((d: { date: string }) => d.date)).toEqual(['01/01/1970', '01/01/1970']);
+  });
+
   it('inverts values when only the flipped crypto pair resolves', async () => {
     vi.stubGlobal('fetch', mockFetchByTicker({ 'CAD-USD': chartResult([4], [1]) }));
 
