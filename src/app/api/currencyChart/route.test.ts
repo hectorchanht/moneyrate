@@ -53,6 +53,26 @@ describe('GET /api/currencyChart', () => {
     expect(body.data.map((d: { date: string }) => d.date)).toEqual(['01/01/1970', '01/01/1970']);
   });
 
+  // Same seam, but it switches the zone in-process (west, east, UTC), so it
+  // bites on any machine — including a UTC laptop or runner — not only where
+  // CI's TZ happens to be off-UTC.
+  it.each(['America/Edmonton', 'Asia/Hong_Kong', 'UTC'])(
+    'labels bars by UTC date whatever the host timezone (%s)',
+    async (zone) => {
+      const prevTZ = process.env.TZ;
+      process.env.TZ = zone;
+      try {
+        // 2024-03-01T00:00:00Z — a Yahoo monthly bar boundary.
+        vi.stubGlobal('fetch', mockFetchByTicker({ 'USDCAD=X': chartResult([1], [1709251200]) }));
+        const body = await (await GET(req('USD-CAD'))).json();
+        expect(body.data[0].date).toBe('01/03/2024');
+      } finally {
+        if (prevTZ === undefined) delete process.env.TZ;
+        else process.env.TZ = prevTZ;
+      }
+    },
+  );
+
   it('inverts values when only the flipped crypto pair resolves', async () => {
     vi.stubGlobal('fetch', mockFetchByTicker({ 'CAD-USD': chartResult([4], [1]) }));
 
