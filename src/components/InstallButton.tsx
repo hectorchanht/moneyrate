@@ -14,6 +14,11 @@ interface BeforeInstallPromptEvent extends Event {
 // Renders nothing when the app isn't installable (unsupported browser, already installed).
 export default function InstallButton() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
+  // T28: pending while the native install prompt is open. isLoading makes
+  // Astryx show a spinner in the icon's place, set aria-busy and keep the
+  // button busy-disabled — prompt() may only be called once per event, so a
+  // second click must not reach it.
+  const [installing, setInstalling] = useState(false);
 
   useEffect(() => {
     const onBeforeInstall = (e: Event) => {
@@ -40,10 +45,17 @@ export default function InstallButton() {
             variant="primary"
             size="sm"
             icon={<DownloadSvg className="size-5" />}
+            isLoading={installing}
             onClick={async () => {
-              await deferred.prompt();
-              await deferred.userChoice;
-              setDeferred(null);
+              if (installing) return;
+              setInstalling(true);
+              try {
+                await deferred.prompt();
+                await deferred.userChoice;
+                setDeferred(null);
+              } finally {
+                setInstalling(false);
+              }
             }}
           />
         </AstryxScope>

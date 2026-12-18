@@ -226,7 +226,7 @@ const CurrencyRow = ({
                       size="sm"
                       className="opacity-40 hover:opacity-100"
                       icon={copied ? <CheckSvg className="size-5" /> : <CopySvg className="size-5" />}
-                      onClick={onCopy}
+                      onClick={onCopy} // design-lint: skip T28 — local clipboard write settles in <100 ms; the icon flips to a check as feedback
                     />
                   </AstryxScope>
                   )}

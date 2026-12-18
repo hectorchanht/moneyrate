@@ -92,7 +92,7 @@ interface CurrencyListTableProps {
 // The key is a Gumroad license key for the paid tier; verified via /api/license.
 
 
-const ProSettings: React.FC = () => {
+export const ProSettings: React.FC = () => {
   const [licenseKey, setLicenseKey] = useAtom(licenseKeyAtom);
   const [pro, setPro] = useAtom(proAtom);
   const [haptics] = useAtom(hapticsAtom);
@@ -156,7 +156,8 @@ const ProSettings: React.FC = () => {
           containerClassName="flex-1 min-w-0"
           controlClassName="font-mono"
         />
-        <IconButton variant="primary" size="sm" onClick={verify} isDisabled={!input.trim() || status === 'checking'} label={status === 'checking' ? 'Checking…' : pro ? 'Re-verify' : 'Activate'} tooltip={status === 'checking' ? 'Checking…' : pro ? 'Re-verify' : 'Activate'} icon={<CheckSvg className="size-5" />} />
+        {/* T28: isLoading → Astryx swaps the icon for a spinner in place, sets aria-busy and blocks clicks (busy-disabled) until /api/license answers; label kept. */}
+        <IconButton variant="primary" size="sm" onClick={verify} isDisabled={!input.trim()} isLoading={status === 'checking'} label={pro ? 'Re-verify' : 'Activate'} tooltip={pro ? 'Re-verify' : 'Activate'} icon={<CheckSvg className="size-5" />} />
         {(pro || licenseKey) && (
           <IconButton variant="ghost" size="sm" onClick={remove} label="Remove" tooltip="Remove" icon={<XSvg className="size-5" />} />
         )}
@@ -184,7 +185,7 @@ const ProSettings: React.FC = () => {
 // re-verifying on this or another device/app. The stored key is only ever
 // sent to /api/verify-tip on an explicit Verify click — never auto-submitted.
 // The admin license key also verifies here.
-const SponsoredStripSettings: React.FC = () => {
+export const SponsoredStripSettings: React.FC = () => {
   const t = useTranslation();
   const [haptics] = useAtom(hapticsAtom);
   const [supporter, setSupporter] = useState(false);
@@ -321,9 +322,10 @@ const SponsoredStripSettings: React.FC = () => {
             variant="primary"
             size="sm"
             onClick={verify}
-            isDisabled={!input.trim() || status === 'checking'}
-            label={status === 'checking' ? 'Checking…' : 'Verify'}
-            tooltip={status === 'checking' ? 'Checking…' : 'Verify'}
+            isDisabled={!input.trim()}
+            isLoading={status === 'checking'}
+            label="Verify"
+            tooltip="Verify"
             icon={<CheckSvg className="size-5" />}
           />
         )}
