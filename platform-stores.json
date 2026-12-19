@@ -1,0 +1,7 @@
+{
+ "_doc": "Non-schema stores of this repo (platform-separation gate, agent-board tools/platform-separation; canon Dawn-App-Playbook §A). One line per store found in shipped code. Each store takes one verdict: \"ok\": \"<why it holds no platform data>\", \"single\": \"<platform>\", or \"source\": {\"field\": \"source\", \"required\": true} / {\"keyPrefix\": \"uid\", \"sep\": \":\"}. Dawn shared-layer stores live in shared-stores.json, not here. Re-draft: node tools/platform-separation/gate.js declare <repo>.",
+ "stores": [
+  {"kind":"localStorage","name":"lastGood:currencies","file":"src/lib/fns.ts:181","ingested":true,"platforms":["frankfurter","currency-api"],"note":"last-good copy of whichever provider fetchWithFallback (src/lib/api.ts) answered; no source field yet — follow-up moneyrate-rates-cache-source-label-2026-12-19"},
+  {"kind":"localStorage","name":"lastGood:rates:*","file":"src/lib/fns.ts:181","ingested":true,"platforms":["frankfurter","currency-api"],"note":"last-good copy of whichever provider fetchWithFallback (src/lib/api.ts) answered; no source field yet — follow-up moneyrate-rates-cache-source-label-2026-12-19"}
+ ]
+}
