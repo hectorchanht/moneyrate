@@ -60,21 +60,49 @@ export const normalizeRateResponse = (url: string, json: unknown): unknown => {
     : normalizeFrankfurterRates(json);
 };
 
-// Try each URL in order, returning the first success. Used as the SWR fetcher for
-// currency rates so a primary-source outage (or unusable payload) transparently
-// fails over to the next source.
-// Return type stays Promise<any>: callers (SWR in page.tsx) parameterize the
-// shape themselves, as they did when this returned res.json() directly.
+// Host of the fawazahmed0/currency-api pages.dev mirror; overridable per environment.
+export const CURRENCY_API_HOST = process.env.NEXT_PUBLIC_CURRENCY_API_HOST || 'currency-api.pages.dev';
+
+// --- Provenance (platform-separation PS1) -----------------------------------
+// Frankfurter payloads are normalized into the currency-api shape, so the table
+// itself cannot say which provider answered. Every fetched value therefore
+// travels as { source, data } (Data Vault RECORD_SOURCE): the UI's "rates from"
+// line and the last-good localStorage cache both carry the provider.
+export const RATE_SOURCES = ['frankfurter', 'currency-api'] as const;
+export type RateSource = typeof RATE_SOURCES[number];
+export type Sourced<T> = { source: RateSource; data: T };
+
+const CURRENCY_API_JSDELIVR = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@';
+
+// The provider a URL belongs to, or null for a URL of no known provider.
+export const rateSourceOf = (url: string): RateSource | null => {
+  if (isFrankfurterUrl(url)) return 'frankfurter';
+  if (url.startsWith(CURRENCY_API_JSDELIVR)) return 'currency-api';
+  try {
+    const host = new URL(url).hostname;
+    if (host === CURRENCY_API_HOST || host.endsWith(`.${CURRENCY_API_HOST}`)) return 'currency-api';
+  } catch {
+    // not a URL
+  }
+  return null;
+};
+
+// Try each URL in order, returning the first success with the provider that
+// answered. Used as the SWR fetcher for currency rates so a primary-source
+// outage (or unusable payload) transparently fails over to the next source.
+// A URL of no known provider is skipped: a value is never returned unlabelled.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const fetchWithFallback = async (urls: string | string[]): Promise<any> => {
+export const fetchWithFallback = async <T = any>(urls: string | string[]): Promise<Sourced<T>> => {
   const list = Array.isArray(urls) ? urls : [urls];
   let lastErr: unknown;
   for (const url of list) {
     try {
+      const source = rateSourceOf(url);
+      if (!source) throw new Error(`No known rate provider for ${url}`);
       const json = await fetcher(url);
       const normalized = normalizeRateResponse(url, json);
       if (normalized == null) throw new Error(`Unusable response from ${url}`);
-      return normalized;
+      return { source, data: normalized as T };
     } catch (err) {
       lastErr = err;
     }
@@ -82,8 +110,17 @@ export const fetchWithFallback = async (urls: string | string[]): Promise<any> =
   throw lastErr ?? new Error('All requests failed');
 };
 
-// Host of the fawazahmed0/currency-api pages.dev mirror; overridable per environment.
-export const CURRENCY_API_HOST = process.env.NEXT_PUBLIC_CURRENCY_API_HOST || 'currency-api.pages.dev';
+// Read a last-good cache value. Only a { source, data } value with a known
+// provider is accepted; a legacy unlabelled table (cached before provenance
+// shipped) or anything malformed reads as undefined and is never shown — the
+// next successful fetch rewrites the entry labelled.
+export const readSourced = <T>(raw: unknown): Sourced<T> | undefined => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const { source, data } = raw as { source?: unknown; data?: unknown };
+  if (typeof source !== 'string' || !(RATE_SOURCES as readonly string[]).includes(source)) return undefined;
+  if (!data || typeof data !== 'object') return undefined;
+  return { source: source as RateSource, data: data as T };
+};
 
 // date can be YYYY-MM-DD: 2024-03-06
 type GetCurrencyRateParams = {

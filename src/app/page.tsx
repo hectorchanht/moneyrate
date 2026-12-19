@@ -12,7 +12,7 @@ import SearchBar from '@/components/SearchBar';
 import ThemeToggle from '@/components/ThemeToggle';
 import { useTranslation } from '@/hooks/useTranslation';
 import useWindowWidth from '@/hooks/useWindowWidth';
-import { CurrencyRate4All, CurrencyRate4BaseCur, fetchWithFallback, getCurrencyRateApiUrls } from '@/lib/api';
+import { CurrencyRate4All, CurrencyRate4BaseCur, fetchWithFallback, getCurrencyRateApiUrls, readSourced, Sourced } from '@/lib/api';
 import {
   baseCurAtom,
   compactRowsAtom,
@@ -134,8 +134,11 @@ export default function Home() {
   const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   // Exchange rates update ~daily, so don't refetch both full tables on every window focus.
-  const { data: data4BaseCur, error: err2, isLoading: isLoad2 } = useSWR<CurrencyRate4BaseCur>(getCurrencyRateApiUrls({ baseCurrencyCode: baseCur, date: historicalDate || 'latest' }), fetchWithFallback, { keepPreviousData: true, revalidateOnFocus: false });
-  const { data: data4All, error: err1, isLoading: isLoad1 } = useSWR<CurrencyRate4All>(getCurrencyRateApiUrls({}), fetchWithFallback, { keepPreviousData: true, revalidateOnFocus: false });
+  const { data: sourced4BaseCur, error: err2, isLoading: isLoad2 } = useSWR<Sourced<CurrencyRate4BaseCur>>(getCurrencyRateApiUrls({ baseCurrencyCode: baseCur, date: historicalDate || 'latest' }), fetchWithFallback, { keepPreviousData: true, revalidateOnFocus: false });
+  const { data: sourced4All, error: err1, isLoading: isLoad1 } = useSWR<Sourced<CurrencyRate4All>>(getCurrencyRateApiUrls({}), fetchWithFallback, { keepPreviousData: true, revalidateOnFocus: false });
+  // fetchWithFallback labels each value with the provider that answered ({ source, data });
+  // the base-currency table is unwrapped below, after the last-good cache fallback.
+  const data4All = sourced4All?.data;
 
   // Yesterday's table for the same base, to compute a 24h change per currency.
   const yesterdayStr = useMemo(() => {
@@ -144,7 +147,8 @@ export default function Home() {
     return d.toISOString().slice(0, 10);
   }, []);
   // 24h change is only meaningful for the current rates, so skip this fetch in historical mode.
-  const { data: dataYesterday } = useSWR<CurrencyRate4BaseCur>(historicalDate ? null : getCurrencyRateApiUrls({ baseCurrencyCode: baseCur, date: yesterdayStr }), fetchWithFallback, { keepPreviousData: true, revalidateOnFocus: false });
+  const { data: sourcedYesterday } = useSWR<Sourced<CurrencyRate4BaseCur>>(historicalDate ? null : getCurrencyRateApiUrls({ baseCurrencyCode: baseCur, date: yesterdayStr }), fetchWithFallback, { keepPreviousData: true, revalidateOnFocus: false });
+  const dataYesterday = sourcedYesterday?.data;
 
   // Only consult the localStorage cache after mount so the first client render matches the
   // server (which has no localStorage) — otherwise hydration mismatches.
@@ -152,9 +156,10 @@ export default function Home() {
   useEffect(() => { setHydrated(true); }, []);
 
   // Persist successful responses so a full API outage can fall back to the last-known-good data.
-  useEffect(() => { if (data4All) setDataToLocalStorage(LS_CURRENCIES, data4All); }, [data4All]);
+  // Cached as { source, data }: the provider that answered rides with the table (platform-separation PS1).
+  useEffect(() => { if (sourced4All) setDataToLocalStorage(LS_CURRENCIES, sourced4All); }, [sourced4All]);
   // Don't let a historical view overwrite the last-known-good *latest* cache.
-  useEffect(() => { if (data4BaseCur && !historicalDate) setDataToLocalStorage(rateCacheKey(baseCur), data4BaseCur); }, [data4BaseCur, baseCur, historicalDate]);
+  useEffect(() => { if (sourced4BaseCur && !historicalDate) setDataToLocalStorage(rateCacheKey(baseCur), sourced4BaseCur); }, [sourced4BaseCur, baseCur, historicalDate]);
 
   // Hydrate state from a shared link (?base=&amount=&show=), overriding persisted prefs on load.
   useEffect(() => {
@@ -203,7 +208,7 @@ export default function Home() {
   }, [baseCur, currencyValue, currency2Display]);
 
   const effectiveAll = useMemo<CurrencyRate4All | undefined>(
-    () => data4All ?? (hydrated ? getDataFromLocalStorage(LS_CURRENCIES, undefined) : undefined),
+    () => data4All ?? (hydrated ? readSourced<CurrencyRate4All>(getDataFromLocalStorage(LS_CURRENCIES, undefined))?.data : undefined),
     [data4All, hydrated]
   );
 
@@ -356,10 +361,13 @@ export default function Home() {
   // Destroy the tour only on genuine unmount, never on dependency-change re-runs.
   useEffect(() => () => { tourDriverRef.current?.destroy(); tourDriverRef.current = null; }, []);
 
-  const effectiveBaseCur = useMemo<CurrencyRate4BaseCur | undefined>(
-    () => data4BaseCur ?? (hydrated ? getDataFromLocalStorage(rateCacheKey(baseCur), undefined) : undefined),
-    [data4BaseCur, baseCur, hydrated]
+  // Live value first, else the labelled last-good cache (an unlabelled legacy entry reads as nothing).
+  const effectiveSourcedBaseCur = useMemo<Sourced<CurrencyRate4BaseCur> | undefined>(
+    () => sourced4BaseCur ?? (hydrated ? readSourced<CurrencyRate4BaseCur>(getDataFromLocalStorage(rateCacheKey(baseCur), undefined)) : undefined),
+    [sourced4BaseCur, baseCur, hydrated]
   );
+  const effectiveBaseCur = effectiveSourcedBaseCur?.data;
+  const ratesSource = effectiveSourcedBaseCur?.source;
   const ratesDate = typeof effectiveBaseCur?.date === 'string' ? effectiveBaseCur.date : undefined;
 
   const curObj: CurrencyRates = useMemo(() => {
@@ -725,8 +733,8 @@ export default function Home() {
               </p>
               {/* Rate source — visible provenance so a small gap vs Google's
                   live market rate reads as expected, not as an app error. */}
-              <p className="text-center text-[10px] leading-tight opacity-50 mb-1 px-2">
-                {i18n.home.rateSource}
+              <p className="text-center text-[10px] leading-tight opacity-50 mb-1 px-2" data-rate-source={ratesSource}>
+                {ratesSource === 'currency-api' ? i18n.home.rateSourceFallback : i18n.home.rateSource}
               </p>
             </>
           )}

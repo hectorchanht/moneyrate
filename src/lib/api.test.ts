@@ -6,6 +6,8 @@ import {
   getCurrencyRateApiUrls,
   normalizeFrankfurterCurrencies,
   normalizeFrankfurterRates,
+  rateSourceOf,
+  readSourced,
 } from './api';
 
 describe('getCurrencyRateApiUrl', () => {
@@ -139,28 +141,61 @@ describe('normalizeFrankfurterRates', () => {
   });
 });
 
+const FF = 'https://api.frankfurter.dev/v2/rates?base=USD';
+const CA = 'https://latest.currency-api.pages.dev/v1/currencies/usd.json';
+const JD = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json';
+
+describe('rateSourceOf', () => {
+  it('labels each provider URL the app fetches', () => {
+    expect(rateSourceOf(FF)).toBe('frankfurter');
+    expect(rateSourceOf(CA)).toBe('currency-api');
+    expect(rateSourceOf(JD)).toBe('currency-api');
+    for (const url of getCurrencyRateApiUrls({ baseCurrencyCode: 'usd', date: '2026-11-16' })) {
+      expect(rateSourceOf(url)).not.toBeNull();
+    }
+  });
+
+  it('returns null for a URL of no known provider', () => {
+    expect(rateSourceOf('https://a.test/rates.json')).toBeNull();
+    expect(rateSourceOf('https://evil-currency-api.pages.dev.test/x')).toBeNull();
+    expect(rateSourceOf('not a url')).toBeNull();
+  });
+});
+
 describe('fetchWithFallback', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('returns the first success without calling later urls', async () => {
-    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ v: 1 }) }));
+  it('returns the first success, labelled, without calling later urls', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ date: '2026-11-16', usd: { cad: 1.4 } }) }));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(fetchWithFallback(['https://a.test', 'https://b.test'])).resolves.toEqual({ v: 1 });
+    await expect(fetchWithFallback([CA, JD])).resolves.toEqual({
+      source: 'currency-api',
+      data: { date: '2026-11-16', usd: { cad: 1.4 } },
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('falls back to the next url when the first fails', async () => {
+  it('labels the fallback provider when Frankfurter fails (the blend this guards)', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) })
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ from: 'fallback' }) });
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ date: '2026-11-16', usd: { cad: 1.4274 } }) });
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(fetchWithFallback(['https://a.test', 'https://b.test'])).resolves.toEqual({
-      from: 'fallback',
+    await expect(fetchWithFallback([FF, CA])).resolves.toEqual({
+      source: 'currency-api',
+      data: { date: '2026-11-16', usd: { cad: 1.4274 } },
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips a URL of no known provider instead of returning it unlabelled', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ v: 1 }) }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchWithFallback(['https://a.test'])).rejects.toThrow(/No known rate provider/);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('rejects when every url fails', async () => {
@@ -168,10 +203,10 @@ describe('fetchWithFallback', () => {
       'fetch',
       vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) }))
     );
-    await expect(fetchWithFallback(['https://a.test', 'https://b.test'])).rejects.toThrow();
+    await expect(fetchWithFallback([FF, CA])).rejects.toThrow();
   });
 
-  it('normalizes a Frankfurter rates array into the table shape', async () => {
+  it('normalizes a Frankfurter rates array into the table shape, labelled frankfurter', async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
@@ -182,14 +217,9 @@ describe('fetchWithFallback', () => {
     }));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(
-      fetchWithFallback([
-        'https://api.frankfurter.dev/v2/rates?base=USD',
-        'https://latest.currency-api.pages.dev/v1/currencies/usd.json',
-      ])
-    ).resolves.toEqual({
-      date: '2026-11-16',
-      usd: { btc: 0.000014853, cad: 1.4243 },
+    await expect(fetchWithFallback([FF, CA])).resolves.toEqual({
+      source: 'frankfurter',
+      data: { date: '2026-11-16', usd: { btc: 0.000014853, cad: 1.4243 } },
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -212,7 +242,7 @@ describe('fetchWithFallback', () => {
         'https://api.frankfurter.dev/v2/currencies',
         'https://latest.currency-api.pages.dev/v1/currencies.json',
       ])
-    ).resolves.toEqual({ usd: 'United States Dollar', twd: 'New Taiwan Dollar' });
+    ).resolves.toEqual({ source: 'frankfurter', data: { usd: 'United States Dollar', twd: 'New Taiwan Dollar' } });
   });
 
   it('falls through to currency-api when Frankfurter returns an unusable payload', async () => {
@@ -230,28 +260,28 @@ describe('fetchWithFallback', () => {
       });
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(
-      fetchWithFallback([
-        'https://api.frankfurter.dev/v2/rates?base=USD',
-        'https://latest.currency-api.pages.dev/v1/currencies/usd.json',
-      ])
-    ).resolves.toEqual({ date: '2026-11-16', usd: { cad: 1.4274 } });
+    await expect(fetchWithFallback([FF, CA])).resolves.toEqual({
+      source: 'currency-api',
+      data: { date: '2026-11-16', usd: { cad: 1.4274 } },
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+});
 
-  it('passes currency-api responses through unchanged', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => ({ date: '2026-11-16', usd: { cad: 1.4274 } }),
-      }))
-    );
+describe('readSourced (last-good cache rows)', () => {
+  it('round-trips a labelled cache value', () => {
+    const v = { source: 'frankfurter', data: { date: '2026-11-16', usd: { cad: 1.4 } } };
+    expect(readSourced(JSON.parse(JSON.stringify(v)))).toEqual(v);
+  });
 
-    await expect(
-      fetchWithFallback(['https://latest.currency-api.pages.dev/v1/currencies/usd.json'])
-    ).resolves.toEqual({ date: '2026-11-16', usd: { cad: 1.4274 } });
+  it('rejects a legacy unlabelled table and malformed values (R1: no row without a platform)', () => {
+    expect(readSourced({ date: '2026-11-16', usd: { cad: 1.4 } })).toBeUndefined();
+    expect(readSourced({ source: 'google', data: {} })).toBeUndefined();
+    expect(readSourced({ source: 'frankfurter' })).toBeUndefined();
+    expect(readSourced({ source: '', data: {} })).toBeUndefined();
+    expect(readSourced(null)).toBeUndefined();
+    expect(readSourced('frankfurter')).toBeUndefined();
+    expect(readSourced([])).toBeUndefined();
   });
 });
 
