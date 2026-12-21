@@ -145,4 +145,43 @@ describe('GET /api/convert', () => {
     const other = await GET(req('?from=USD&to=HKD', '8.8.8.8'));
     expect(other.status).toBe(200);
   });
+
+  it('uses the second mirror when Frankfurter and the first mirror are down', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      calls.push(new URL(url).hostname);
+      if (url.includes('cdn.jsdelivr.net')) return Response.json(usdTable());
+      if (url.includes('pages.dev')) return new Response('', { status: 500 });
+      throw new Error('ENOTFOUND');
+    }));
+    const res = await GET(req('?from=USD&to=HKD'));
+    expect(await res.json()).toMatchObject({ rate: 7.8, rateDate: '2026-10-08', source: 'currency-api' });
+    expect(calls).toEqual(['api.frankfurter.dev', 'api.frankfurter.dev', 'latest.currency-api.pages.dev', 'cdn.jsdelivr.net']);
+  });
+
+  it('answers an uncached 404 when every upstream is down', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    const res = await GET(req('?from=USD&to=HKD'));
+    expect(res.status).toBe(404);
+    expect(res.headers.get('Cache-Control')).toBeNull();
+  });
+
+  it('answers 502 rather than a null result when the product overflows', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      url.includes('frankfurter.dev') ? new Response('', { status: 503 }) : Response.json({ date: '2026-10-08', usd: { zzz: 1e300 } })));
+    expect((await GET(req('?from=USD&to=ZZZ&amount=1e15'))).status).toBe(502);
+  });
+
+  it('rejects amounts above the cap', async () => {
+    expect((await GET(req('?from=USD&to=HKD&amount=1.1e15'))).status).toBe(400);
+  });
+
+  // KNOWN BUG: parseFloat stops at the comma, so amount=1,000 answers 200 for 1.
+  // `it.fails` turns red once this is fixed: change it to `it` then.
+  it.fails('BUG: amount=1,000 is not converted as 1', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(usdTable())));
+    const res = await GET(req('?from=USD&to=HKD&amount=1,000'));
+    if (res.status === 200) expect((await res.json()).amount).toBe(1000);
+    else expect(res.status).toBe(400);
+  });
 });

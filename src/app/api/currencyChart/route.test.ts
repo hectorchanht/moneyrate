@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GET as convert } from '../convert/route';
+import { __resetRateLimits } from '@/lib/rateLimit';
 import { GET } from './route';
 
-const chartResult = (close: number[], timestamp: number[]) => ({
+const chartResult = (close: (number | null)[], timestamp: number[]) => ({
   chart: { result: [{ timestamp, indicators: { quote: [{ close }] } }] },
 });
 
@@ -16,7 +18,10 @@ const mockFetchByTicker = (bodies: Record<string, unknown>) =>
   });
 
 describe('GET /api/currencyChart', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    __resetRateLimits();
+  });
 
   it('returns 400 when q is missing', async () => {
     const res = await GET(req());
@@ -88,5 +93,49 @@ describe('GET /api/currencyChart', () => {
     const res = await GET(req('ABC-XYZ'));
     expect(res.status).toBe(404);
     expect((await res.json()).error).toMatch(/no chart data available/i);
+  });
+
+  it('drops months without a close, also when the pair is flipped', async () => {
+    vi.stubGlobal('fetch', mockFetchByTicker({ 'CAD-USD': chartResult([4, null, 0, 5], [1, 2, 3, 4]) }));
+    const body = await (await GET(req('USD-CAD'))).json();
+    expect(body.data.map((d: { timestamp: number; value: number }) => [d.timestamp, d.value])).toEqual([[1, 0.25], [4, 0.2]]);
+  });
+
+  it('answers an uncached 404 when every close is empty', async () => {
+    vi.stubGlobal('fetch', mockFetchByTicker({ 'USDCAD=X': chartResult([null, null], [1, 2]) }));
+    const res = await GET(req('USD-CAD'));
+    expect(res.status).toBe(404);
+    expect((await res.json()).error).toMatch(/only empty points/i);
+    expect(res.headers.get('Cache-Control')).toBeNull();
+  });
+
+  it('answers 404, not 500, when Yahoo is unreachable or sends HTML', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockRejectedValueOnce(new Error('ECONNRESET'))
+      .mockImplementation(async () => new Response('<html>')));
+    expect((await GET(req('USD-CAD'))).status).toBe(404);
+  });
+
+  it('stops calling Yahoo after 300 charts a day from one IP', async () => {
+    const yahoo = mockFetchByTicker({ 'USDCAD=X': chartResult([1], [1]) });
+    vi.stubGlobal('fetch', yahoo);
+    for (let i = 0; i < 300; i++) expect((await GET(req('USD-CAD'))).status).toBe(200);
+    const res = await GET(req('USD-CAD'));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('X-RateLimit-Remaining')).toBe('0');
+    expect(yahoo).toHaveBeenCalledTimes(300);
+  });
+
+  // KNOWN BUG: this route and /api/convert both count under the bare IP (every
+  // other route prefixes its key), so 300 conversions block all charts.
+  // `it.fails` turns red once this is fixed: change it to `it` then.
+  it.fails('BUG: conversions do not use up the chart budget', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(
+      url.includes('/chart/') ? chartResult([1], [1]) : { date: '2026-01-01', base: 'USD', quote: 'CAD', rate: 1.4 })));
+    for (let i = 0; i < 300; i++) {
+      const res = await convert(new Request('http://localhost/api/convert?from=USD&to=CAD'));
+      if (res.status !== 200) return; // not this bug: let `it.fails` go red
+    }
+    expect((await GET(req('USD-CAD'))).status).toBe(200);
   });
 });
