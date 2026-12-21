@@ -1,8 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// The PWA service worker fetches outside page.route — block it so the mocks hold.
+test.use({ serviceWorkers: 'block' });
+
 // Deterministic rate data so tests don't depend on the live API.
 // Both the pages.dev mirror and the jsdelivr fallback end in these paths.
+// Frankfurter is the primary provider: abort it so the currency-api mocks answer.
 async function mockRates(page: Page) {
+  await page.route('https://api.frankfurter.dev/**', (route) => route.abort());
   await page.route('**/v1/currencies.json', (route) =>
     route.fulfill({ json: { usd: 'US Dollar', eur: 'Euro', cad: 'Canadian Dollar', gbp: 'British Pound' } })
   );
@@ -18,6 +23,8 @@ async function seed(page: Page) {
     localStorage.setItem('currencyValue', '100');
     localStorage.setItem('baseCur', JSON.stringify('usd'));
     localStorage.setItem('theme', JSON.stringify('dark'));
+    // Keep the first-visit tour closed: its overlay swallows every click.
+    localStorage.setItem('tourSeen', JSON.stringify(true));
   });
 }
 
@@ -46,7 +53,7 @@ test.describe('home converter', () => {
 
     const html = page.locator('html');
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await page.getByRole('button', { name: /toggle light\/dark theme/i }).click();
+    await page.getByRole('button', { name: /^Theme: dark/ }).click();
     await expect(html).toHaveAttribute('data-theme', 'light');
   });
 
@@ -54,6 +61,8 @@ test.describe('home converter', () => {
     await seed(page);
     await page.goto('/');
 
+    // A shown rate proves the page is hydrated; text typed earlier is lost.
+    await expect(page.getByText('90.00')).toBeVisible();
     // GBP is in the names map but not in the displayed list, so it should appear.
     await page.getByRole('combobox', { name: /search currencies/i }).fill('gbp');
     await expect(page.getByRole('option', { name: /GBP/i })).toBeVisible();

@@ -6,9 +6,14 @@ import { expect, test, type Page } from '@playwright/test';
 // from src/ (existing e2e convention, see e2e/home.spec.ts).
 const TOUR_STEP_COUNT = 8;
 
+// The PWA service worker fetches outside page.route — block it so the mocks hold.
+test.use({ serviceWorkers: 'block' });
+
 // Deterministic rate data so tests don't depend on the live API.
 // Mirrors e2e/home.spec.ts's mockRates() exactly (same upstream paths).
+// Frankfurter is the primary provider: abort it so the currency-api mocks answer.
 async function mockRates(page: Page) {
+  await page.route('https://api.frankfurter.dev/**', (route) => route.abort());
   await page.route('**/v1/currencies.json', (route) =>
     route.fulfill({ json: { usd: 'US Dollar', eur: 'Euro', cad: 'Canadian Dollar', gbp: 'British Pound' } })
   );
