@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // moneyrate on Cloudflare Workers via OpenNext (Vercel exit, R4 2026-12-21).
+  "name": "moneyrate",
+  "main": "worker.ts",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": { "enabled": true },
+  "assets": { "binding": "ASSETS", "directory": ".open-next/assets" },
+  // Was vercel.json `crons` — same schedule (daily 12:00 UTC).
+  "triggers": { "crons": ["0 12 * * *"] },
+  // OpenNext incremental cache (ISR + fetch Data Cache). No id: wrangler
+  // provisions the namespace on first deploy.
+  "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "moneyrate" }],
+  // Plain vars live here (`wrangler deploy` wipes undeclared dashboard vars).
+  "vars": {
+    "NEXT_PUBLIC_SITE_URL": "https://moneyrate.lol",
+    "NEXT_PUBLIC_CLARITY_ID": "p077apilbh",
+    "NEXT_PUBLIC_CURRENCY_API_HOST": "currency-api.pages.dev",
+    "YAHOO_FINANCE_HOST": "query1.finance.yahoo.com"
+  }
+  // Secrets (wrangler secret put, never here): CRON_SECRET, RESEND_API_KEY,
+  // RESEND_FROM_EMAIL, GUMROAD_ACCESS_TOKEN, GUMROAD_PRODUCT_PERMALINK,
+  // TESTER_UNLOCK_CODE — copied from the Vercel project `currency-now` env.
+  // Custom domains (moneyrate.lol, moneyrate.dawnstudio.app) are added at
+  // cutover, after the workers.dev test gate passes.
+}

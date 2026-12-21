@@ -49,3 +49,8 @@ next-env.d.ts
 # Dawn internal - never commit planning or internal docs (2026-11-19)
 .planning/
 plans/
+
+# OpenNext / wrangler
+.open-next/
+.wrangler/
+.dev.vars

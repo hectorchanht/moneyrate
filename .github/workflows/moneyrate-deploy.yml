@@ -1,0 +1,55 @@
+name: moneyrate-deploy
+# Deploy moneyrate (OpenNext Cloudflare Worker) with this repo's own
+# CLOUDFLARE_API_TOKEN — Vercel exit (R4, agent-board todo
+# vercel-exit-migrate-surfaces-2026-12-21). Same machine-way pattern as
+# holdr-deploy.yml / realufo-deploy.yml.
+#   mode=upload  test gate: build + `wrangler versions upload` — a Worker
+#                version that takes NO traffic (needs the Worker to exist).
+#   mode=deploy  build + deploy. Until wrangler.jsonc lists the custom domains
+#                this only serves moneyrate.<account>.workers.dev (dev host);
+#                moneyrate.lol stays on its current origin until cutover.
+# Runtime secrets (CRON_SECRET, RESEND_API_KEY, RESEND_FROM_EMAIL,
+# GUMROAD_ACCESS_TOKEN, GUMROAD_PRODUCT_PERMALINK, TESTER_UNLOCK_CODE) live on
+# the Worker (`wrangler secret put`), never in this file.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "upload = non-live version (test gate); deploy = deploy"
+        type: choice
+        options: [upload, deploy]
+        default: upload
+      ref:
+        description: "git ref to build (default master)"
+        required: false
+        default: "master"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moneyrate-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: moneyrate-deploy (${{ inputs.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref || 'master' }}" }
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:run
+      - name: Build OpenNext worker bundle
+        run: npm run build:worker
+      - name: ${{ inputs.mode == 'deploy' && 'Deploy worker' || 'Upload non-live version' }}
+        run: npx opennextjs-cloudflare ${{ inputs.mode == 'deploy' && 'deploy' || 'upload' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Dawn personal account (not a secret)
+          CLOUDFLARE_ACCOUNT_ID: f1868a071996e836eae6da2b65f37929
