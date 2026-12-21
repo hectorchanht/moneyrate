@@ -55,6 +55,9 @@ jobs:
         run: |
           if npx wrangler deployments list --name moneyrate >/dev/null 2>&1; then echo "worker exists"; else npx wrangler deploy; fi
         env:
+          # wrangler hands an OpenNext project to `opennextjs-cloudflare deploy` (same KV-first failure)
+          # unless OPEN_NEXT_DEPLOY is set — the flag OpenNext itself sets when it calls wrangler.
+          OPEN_NEXT_DEPLOY: "true"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: f1868a071996e836eae6da2b65f37929
       - name: ${{ inputs.mode == 'deploy' && 'Deploy worker' || 'Upload non-live version' }}
