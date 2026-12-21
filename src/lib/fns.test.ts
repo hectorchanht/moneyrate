@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { debounce, evalMathExpression, formatCompactNumber, getDataFromLocalStorage, getDropIndex, getResponsiveCryptoDp, resolveTourLocale, setDataToLocalStorage, sortCurrencyPairs } from './fns';
+import { SUPPORTED_LOCALES } from './tourSteps';
 
 describe('evalMathExpression', () => {
   it('returns a plain number unchanged', () => {
@@ -24,6 +25,13 @@ describe('evalMathExpression', () => {
     expect(evalMathExpression('abc')).toBeNull();
     expect(evalMathExpression('5/0')).toBeNull();
     expect(evalMathExpression('(2+3')).toBeNull();
+    expect(evalMathExpression('2+3)')).toBeNull();
+    expect(evalMathExpression('5+')).toBeNull();
+    expect(evalMathExpression('1 000')).toBeNull();
+  });
+
+  it.fails('BUG: a number with two decimal points is invalid, not cut short', () => {
+    expect(evalMathExpression('1.234.567')).toBeNull();
   });
 });
 
@@ -198,6 +206,18 @@ describe('resolveTourLocale', () => {
   // internals (already covered above).
   it('device tag resolves to the nearest supported locale for the first-load default', () => {
     expect(resolveTourLocale(['de-DE'], ['en', 'de', 'fr'], 'en')).toBe('de');
+  });
+
+  it('a Hong Kong or Macau device opens in Traditional Chinese', () => {
+    for (const tag of ['zh-HK', 'zh-MO', 'zh-Hant-HK']) {
+      expect(resolveTourLocale([tag], SUPPORTED_LOCALES, 'en')).toBe('zh-TW');
+    }
+  });
+
+  it.fails('BUG: a Simplified Chinese device tagged zh-Hans-CN or zh-SG opens in Simplified', () => {
+    for (const tag of ['zh-Hans-CN', 'zh-SG']) {
+      expect(resolveTourLocale([tag], SUPPORTED_LOCALES, 'en')).toBe('zh-CN');
+    }
   });
 
   it('an empty navigator.languages list defaults to en for the first-load default', () => {

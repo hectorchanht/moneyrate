@@ -29,4 +29,11 @@ describe('clientIp', () => {
     expect(ip({ 'x-forwarded-for': ' 1.1.1.1 , 2.2.2.2' })).toBe('1.1.1.1');
     expect(ip({})).toBe('unknown');
   });
+
+  // Cloudflare appends the real address to whatever X-Forwarded-For the client
+  // sent, so the first hop is the caller's to choose: a new value per request
+  // is a new budget for key guessing, signups and the free tier.
+  it.fails('BUG: on Cloudflare a client cannot pick its own rate-limit bucket', () => {
+    expect(ip({ 'x-forwarded-for': '6.6.6.6, 203.0.113.7', 'cf-connecting-ip': '203.0.113.7' })).toBe('203.0.113.7');
+  });
 });
