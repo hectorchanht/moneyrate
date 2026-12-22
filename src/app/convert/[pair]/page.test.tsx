@@ -71,9 +71,22 @@ describe('/convert/[pair]', () => {
     expect((await generateMetadata(params('usd-to-eur'))).description).not.toContain('1 USD =');
   });
 
-  // `it.fails` turns red once this is fixed: change it to `it` then.
-  it.fails('BUG: does not credit Frankfurter for a rate the mirror supplied', async () => {
-    upstream({ mirror: { date: '2026-12-20', usd: { eur: 0.91 } } });
-    expect(await html('usd-to-eur')).not.toContain('via Frankfurter');
+  // The page is persisted (ISR → NEXT_INC_CACHE_KV): the stored HTML must name
+  // the provider that answered, or two providers blend in one store.
+  it('credits the provider that supplied the rate', async () => {
+    const mirror = { date: '2026-12-20', usd: { eur: 0.91, doge: 7.25 } };
+    upstream({ frankfurter: FRANKFURTER, mirror });
+    const primary = await html('usd-to-eur');
+    expect(primary).toContain('data-rate-source="frankfurter"');
+    expect(primary).toContain('via Frankfurter');
+
+    // Frankfurter up but lacking the pair, then Frankfurter down.
+    const lacking = await html('usd-to-doge');
+    upstream({ mirror });
+    for (const page of [lacking, await html('usd-to-eur')]) {
+      expect(page).toContain('data-rate-source="currency-api"');
+      expect(page).toContain('via fawazahmed0 currency-api');
+      expect(page).not.toContain('via Frankfurter');
+    }
   });
 });

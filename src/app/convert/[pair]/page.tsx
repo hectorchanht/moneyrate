@@ -1,5 +1,5 @@
 import AffiliateLinks from '@/components/AffiliateLinks';
-import { getCurrencyRateApiUrls, normalizeRateResponse } from '@/lib/api';
+import { getCurrencyRateApiUrls, normalizeRateResponse, rateSourceOf, type RateSource } from '@/lib/api';
 import { POPULAR_PAIRS, pairSlug, parsePair } from '@/lib/pairs';
 import { ReverseSvg } from '@/lib/svgs';
 import type { Metadata } from 'next';
@@ -11,10 +11,13 @@ export const revalidate = 3600; // ISR: refresh rates hourly
 // Server-side rate lookup over the same source order the client uses
 // (Frankfurter v2 primary -> currency-api fallbacks). Responses are run
 // through normalizeRateResponse so every source yields the table shape
-// ({date, [base]: {[quote]: rate}}); the date rides along for the
-// rate-source line under the rate.
-async function getRate(base: string, target: string): Promise<{ rate: number; date?: string } | null> {
+// ({date, [base]: {[quote]: rate}}); the date and the provider that answered
+// ride along for the rate-source line under the rate. This page is persisted
+// (ISR, NEXT_INC_CACHE_KV), so the HTML must name its own provider.
+async function getRate(base: string, target: string): Promise<{ source: RateSource; rate: number; date?: string } | null> {
   for (const url of getCurrencyRateApiUrls({ baseCurrencyCode: base })) {
+    const source = rateSourceOf(url);
+    if (!source) continue; // never print a rate whose provider is unknown
     try {
       const res = await fetch(url, { next: { revalidate: 3600 } });
       if (!res.ok) continue;
@@ -23,7 +26,7 @@ async function getRate(base: string, target: string): Promise<{ rate: number; da
         | null;
       const rate = data?.[base]?.[target];
       if (typeof rate === 'number' && Number.isFinite(rate)) {
-        return { rate, date: typeof data?.date === 'string' ? data.date : undefined };
+        return { source, rate, date: typeof data?.date === 'string' ? data.date : undefined };
       }
     } catch {
       // try next url
@@ -31,6 +34,11 @@ async function getRate(base: string, target: string): Promise<{ rate: number; da
   }
   return null;
 }
+
+const RATE_CREDIT: Record<RateSource, string> = {
+  frankfurter: 'Official reference rate via Frankfurter (central banks)',
+  'currency-api': 'Reference rate via fawazahmed0 currency-api (backup source)',
+};
 
 const fmt = (n: number) =>
   n.toLocaleString('en-US', { maximumFractionDigits: n < 1 ? 6 : 2, minimumFractionDigits: 2 });
@@ -80,14 +88,14 @@ export default async function ConvertPairPage({ params }: { params: Promise<{ pa
 
       <h1 className="text-2xl font-semibold mb-2">Convert {B} to {T}</h1>
 
-      {rate ? (
+      {result && rate ? (
         <>
           <p className="text-xl mb-4">1 {B} = <strong>{fmt(rate)}</strong> {T}</p>
 
           {/* Rate source — official daily fixing, so a small gap vs Google's
               live market rate is expected, not an error. */}
-          <p className="text-xs opacity-50 -mt-3 mb-4">
-            {`Official reference rate via Frankfurter (central banks)${rateDate ? ` · Rates as of ${rateDate}` : ''} · Daily fixing — may differ slightly from Google's live market rate`}
+          <p className="text-xs opacity-50 -mt-3 mb-4" data-rate-source={result.source}>
+            {`${RATE_CREDIT[result.source]}${rateDate ? ` · Rates as of ${rateDate}` : ''} · ${result.source === 'frankfurter' ? 'Daily fixing' : 'Daily'} — may differ slightly from Google's live market rate`}
           </p>
 
           <table className="table w-full max-w-[360px] mb-6">
