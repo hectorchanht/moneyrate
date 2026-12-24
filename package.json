@@ -20,7 +20,7 @@
   "dependencies": {
     "@astryxdesign/core": "^0.7.17",
     "@dawn-studio/astryx-theme": "^0.1.0",
-    "@opennextjs/cloudflare": "~1.18.0",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@stylexjs/stylex": "^0.19.2",
     "daisyui": "^4.12.13",
     "driver.js": "^1.6.0",
