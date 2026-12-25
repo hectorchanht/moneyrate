@@ -3,6 +3,8 @@ name: moneyrate-deploy
 # CLOUDFLARE_API_TOKEN — Vercel exit (R4, agent-board todo
 # vercel-exit-migrate-surfaces-2026-12-21). Same machine-way pattern as
 # holdr-deploy.yml / realufo-deploy.yml.
+#   mode=check   read-only cutover preflight (scripts/cf-scope-check.mjs): token
+#                scope, zones, Worker secrets still missing. Changes nothing.
 #   mode=upload  test gate: build + `wrangler versions upload` — a Worker
 #                version that takes NO traffic (needs the Worker to exist).
 #   mode=deploy  build + deploy. Until wrangler.jsonc lists the custom domains
@@ -15,9 +17,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "upload = non-live version (test gate); deploy = deploy"
+        description: "check = read-only preflight; upload = non-live version (test gate); deploy = deploy"
         type: choice
-        options: [upload, deploy]
+        options: [check, upload, deploy]
         default: upload
       ref:
         description: "git ref to build (default master)"
@@ -43,9 +45,18 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci --no-audit --no-fund
-      - run: npm run test:run
+      - name: Read-only cutover preflight
+        if: inputs.mode == 'check'
+        run: node scripts/cf-scope-check.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f1868a071996e836eae6da2b65f37929
+      - if: inputs.mode != 'check'
+        run: npm ci --no-audit --no-fund
+      - if: inputs.mode != 'check'
+        run: npm run test:run
       - name: Build OpenNext worker bundle
+        if: inputs.mode != 'check'
         run: npm run build:worker
       # First deploy only: OpenNext populates the KV cache BEFORE deploying, and `kv bulk put --binding`
       # resolves the binding from the live Worker's settings — absent on a fresh Worker (run 50829688930).
@@ -60,7 +71,8 @@ jobs:
           OPEN_NEXT_DEPLOY: "true"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: f1868a071996e836eae6da2b65f37929
-      - name: ${{ inputs.mode == 'deploy' && 'Deploy worker' || 'Upload non-live version' }}
+      - if: inputs.mode != 'check'
+        name: ${{ inputs.mode == 'deploy' && 'Deploy worker' || 'Upload non-live version' }}
         run: npx opennextjs-cloudflare ${{ inputs.mode == 'deploy' && 'deploy' || 'upload' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
