@@ -33,11 +33,14 @@ export async function preflight({ get, account }) {
       missing.push(`zone ${zone}`);
       continue;
     }
-    const edit = (found[0].permissions || []).includes('#dns_records:edit');
-    lines.push(`${edit ? 'ok     ' : 'MISSING'} zone ${zone} permission dns_records:edit`);
-    if (!edit) missing.push(`dns_records:edit ${zone}`);
-    const recs = await probe(`dns ${host} readable`, `/zones/${found[0].id}/dns_records?name=${host}`);
-    for (const r of recs || []) lines.push(`info    dns ${r.type} ${r.name} -> ${r.content} proxied=${r.proxied}`);
+    // Both hosts are already proxied by Cloudflare, so a Worker Route takes their traffic with no DNS change
+    // (and removing the route puts the old origin back). DNS access is only information here.
+    await probe(`worker routes on ${zone} readable`, `/zones/${found[0].id}/workers/routes`);
+    const perms = found[0].permissions || [];
+    lines.push(`info    zone ${zone} permissions: ${perms.join(' ') || '(none reported)'}`);
+    const recs = await get(`/zones/${found[0].id}/dns_records?name=${host}`);
+    if (!recs.success) lines.push(`info    dns ${host} not readable (HTTP ${recs.status})`);
+    for (const r of recs.result || []) lines.push(`info    dns ${r.type} ${r.name} -> ${r.content} proxied=${r.proxied}`);
   }
   return { lines, missing };
 }
