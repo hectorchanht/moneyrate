@@ -15,7 +15,7 @@ describe('cutover preflight', () => {
     expect((await preflight({ get: cf(), account: 'a' })).missing).toEqual([]);
   });
   it('names each runtime secret the Worker lacks', async () => {
-    const get = cf((p) => (p.includes('/secrets') ? { success: true, status: 200, result: [{ name: 'CRON_SECRET' }] } : undefined));
+    const get = cf((p) => (p.includes('/secrets') ? { success: true, status: 200, result: [{ name: 'RESEND_API_KEY' }] } : undefined));
     expect((await preflight({ get, account: 'a' })).missing).toEqual(SECRETS.slice(1).map((s: string) => `secret ${s}`));
   });
   it('fails when a zone is invisible or refused, or its Worker Routes are', async () => {
