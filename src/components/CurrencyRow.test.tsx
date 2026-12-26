@@ -43,6 +43,11 @@ describe('CurrencyRow', () => {
     expect(screen.getByText('90.00')).toBeTruthy();
   });
 
+  it('underlines the value, so it reads as something to tap', () => {
+    render(<CurrencyRow {...baseProps} cur="EUR" val={0.9} name="Euro" />);
+    expect(screen.getByRole('button', { name: 'Set EUR as base currency' }).className).toMatch(/\bunderline\b/);
+  });
+
   it('makes the clicked currency the active (base) input', async () => {
     const user = userEvent.setup();
     const onSelectBase = vi.fn();

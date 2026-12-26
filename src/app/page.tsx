@@ -770,7 +770,7 @@ export default function Home() {
                   ref={(el) => { if (el) quickBtnRefs.current.set(v, el); else quickBtnRefs.current.delete(v); }}
                   onClick={() => { vibrate(haptics); handleCurrencyValueChange(v); setDefaultCurrencyValue(v); }}
                   aria-pressed={currencyValue === v}
-                  variant={currencyValue === v ? 'primary' : 'ghost'}
+                  variant={currencyValue === v ? 'primary' : 'secondary'}
                   label={v.toLocaleString()}
                   className="shrink-0 tabular-nums"
                 />

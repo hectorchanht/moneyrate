@@ -168,7 +168,9 @@ const CurrencyRow = ({
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectBase(cur); } }}
               // When the 24h-change line is hidden the value is the only line:
               // stretch to the row height and center it vertically.
-              className={`w-[240px] min-w-0 text-end tabular-nums cursor-pointer focus:outline focus:outline-1 focus:outline-base-content/40 overflow-hidden${(!isEditing && showChangePct) ? '' : ' self-stretch flex flex-col justify-center'}`}
+              // The dashed line under the value says it can be tapped (conv-676);
+              // the 24h change below is an inline-block, which the line skips.
+              className={`w-[240px] min-w-0 text-end tabular-nums cursor-pointer underline decoration-dashed decoration-1 underline-offset-4 decoration-base-content/60 focus:outline focus:outline-1 focus:outline-base-content/40 overflow-hidden${(!isEditing && showChangePct) ? '' : ' self-stretch flex flex-col justify-center'}`}
               aria-label={`Set ${cur.toUpperCase()} as base currency`}
               title="Tap to edit this currency"
             >
@@ -178,9 +180,9 @@ const CurrencyRow = ({
               <div className="truncate" title={isHuge ? val2Show : undefined}>{valDisplay}</div>
               {/* Line space is reserved while yesterday's rates load, so their arrival doesn't shift the row (CLS). */}
               {!isEditing && showChangePct && (typeof changePct === 'number' && isFinite(changePct) ? (
-                <div className={`text-[11px] leading-none tabular-nums ${changePct >= 0 ? 'text-green-700 [[data-theme=dark]_&]:text-green-500' : 'text-red-600 [[data-theme=dark]_&]:text-red-400'}`}>
+                <div className="text-[11px] leading-none"><span className={`inline-block tabular-nums ${changePct >= 0 ? 'text-green-700 [[data-theme=dark]_&]:text-green-500' : 'text-red-600 [[data-theme=dark]_&]:text-red-400'}`}>
                   {changePct >= 0 ? '▲' : '▼'} {Math.abs(changePct).toFixed(2)}%
-                </div>
+                </span></div>
               ) : <div className="h-[11px]" aria-hidden="true" />)}
             </div>
           )}
