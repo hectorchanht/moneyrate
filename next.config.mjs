@@ -46,6 +46,11 @@ const nextConfig = {
     config.module.rules.push({ resourceQuery: /raw/, type: "asset/source" });
     return config;
   },
+  async redirects() {
+    return [
+      { source: '/:path*', has: [{ type: 'host', value: 'www.moneyrate.lol' }], destination: 'https://moneyrate.lol/:path*', permanent: true },
+    ];
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

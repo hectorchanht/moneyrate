@@ -4,8 +4,9 @@
 //   exit 0 = ready to cut over; exit 1 = something named below is missing.
 import { pathToFileURL } from 'node:url';
 
-export const ZONES = { 'moneyrate.lol': 'moneyrate.lol', 'moneyrate.dawnstudio.app': 'dawnstudio.app' };
-export const SECRETS = ['CRON_SECRET', 'RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'GUMROAD_ACCESS_TOKEN', 'GUMROAD_PRODUCT_PERMALINK'];
+export const ZONES = { 'moneyrate.lol': 'moneyrate.lol', 'www.moneyrate.lol': 'moneyrate.lol', 'moneyrate.dawnstudio.app': 'dawnstudio.app' };
+// CRON_SECRET is not here: moneyrate-deploy generates it after the first deploy that passes this check.
+export const SECRETS = ['RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'GUMROAD_ACCESS_TOKEN', 'GUMROAD_PRODUCT_PERMALINK'];
 
 export async function preflight({ get, account }) {
   const missing = [];
@@ -25,7 +26,7 @@ export async function preflight({ get, account }) {
       if (!have.has(name)) missing.push(`secret ${name}`);
     }
   }
-  for (const [host, zone] of Object.entries(ZONES)) {
+  for (const zone of new Set(Object.values(ZONES))) {
     const found = await probe(`zone ${zone} readable`, `/zones?name=${zone}`);
     if (!found) continue;
     if (!found.length) {
@@ -33,14 +34,16 @@ export async function preflight({ get, account }) {
       missing.push(`zone ${zone}`);
       continue;
     }
-    // Both hosts are already proxied by Cloudflare, so a Worker Route takes their traffic with no DNS change
+    // Every host is already proxied by Cloudflare, so a Worker Route takes their traffic with no DNS change
     // (and removing the route puts the old origin back). DNS access is only information here.
     await probe(`worker routes on ${zone} readable`, `/zones/${found[0].id}/workers/routes`);
     const perms = found[0].permissions || [];
     lines.push(`info    zone ${zone} permissions: ${perms.join(' ') || '(none reported)'}`);
-    const recs = await get(`/zones/${found[0].id}/dns_records?name=${host}`);
-    if (!recs.success) lines.push(`info    dns ${host} not readable (HTTP ${recs.status})`);
-    for (const r of recs.result || []) lines.push(`info    dns ${r.type} ${r.name} -> ${r.content} proxied=${r.proxied}`);
+    for (const host of Object.keys(ZONES).filter((h) => ZONES[h] === zone)) {
+      const recs = await get(`/zones/${found[0].id}/dns_records?name=${host}`);
+      if (!recs.success) lines.push(`info    dns ${host} not readable (HTTP ${recs.status})`);
+      for (const r of recs.result || []) lines.push(`info    dns ${r.type} ${r.name} -> ${r.content} proxied=${r.proxied}`);
+    }
   }
   return { lines, missing };
 }

@@ -7,9 +7,8 @@ name: moneyrate-deploy
 #                scope, zones, Worker secrets still missing. Changes nothing.
 #   mode=upload  test gate: build + `wrangler versions upload` — a Worker
 #                version that takes NO traffic (needs the Worker to exist).
-#   mode=deploy  build + deploy. Until wrangler.jsonc lists the custom domains
-#                this only serves moneyrate.<account>.workers.dev (dev host);
-#                moneyrate.lol stays on its current origin until cutover.
+#   mode=deploy  preflight (red stops it), build, deploy to the routes in
+#                wrangler.jsonc, then create CRON_SECRET if the Worker has none.
 # Runtime secrets (CRON_SECRET, RESEND_API_KEY, RESEND_FROM_EMAIL,
 # GUMROAD_ACCESS_TOKEN, GUMROAD_PRODUCT_PERMALINK, TESTER_UNLOCK_CODE) live on
 # the Worker (`wrangler secret put`), never in this file.
@@ -46,7 +45,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - name: Read-only cutover preflight
-        if: inputs.mode == 'check'
+        if: inputs.mode != 'upload'
         run: node scripts/cf-scope-check.mjs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -77,4 +76,15 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           # Dawn personal account (not a secret)
+          CLOUDFLARE_ACCOUNT_ID: f1868a071996e836eae6da2b65f37929
+      # Only the Worker reads it (its own cron calls its own route), so a fresh value is enough. Last, so the
+      # Worker's alert cron cannot run before the Worker has taken over the hosts.
+      - if: inputs.mode == 'deploy'
+        name: Create CRON_SECRET if absent
+        run: |
+          set -euo pipefail
+          names=$(npx wrangler secret list --name moneyrate --format json | jq -r '.[].name')
+          if grep -qx CRON_SECRET <<<"$names"; then echo "CRON_SECRET exists"; else openssl rand -hex 32 | npx wrangler secret put CRON_SECRET --name moneyrate; fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: f1868a071996e836eae6da2b65f37929
