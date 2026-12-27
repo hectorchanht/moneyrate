@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   },
 };
 
-const CODE = 'font-mono text-sm bg-base-200 rounded px-2 py-1';
+const CODE = 'font-mono text-sm bg-base-200 rounded px-2 py-1 break-words';
 
 export default function ApiDocsPage() {
   return (

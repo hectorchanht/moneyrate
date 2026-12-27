@@ -119,9 +119,9 @@ const CurrencyChart = () => {
   if (!data || !q) {
     return (
       <div className="flex flex-col items-center justify-flex-start h-dvh pt-[30px]">
-        <div className='flex gap-4 items-center mb-[20px] h-[32px]'>
+        <div className='flex gap-4 items-center justify-center w-full px-2 mb-[20px] h-[32px]'>
           <div className="skeleton h-[24px] w-[24px] shrink-0 rounded-full" />
-          <div className="skeleton h-[32px] w-[240px] rounded-none"></div>
+          <div className="skeleton h-[32px] w-[240px] min-w-0 rounded-none"></div>
           <div className="skeleton h-[24px] w-[24px] shrink-0 rounded-full" />
         </div>
 
