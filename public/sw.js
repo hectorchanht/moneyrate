@@ -3,7 +3,7 @@
  * - Same-origin static assets (chunks, fonts, flags, icons): cache-first.
  * - Currency-rate API: stale-while-revalidate so rates work offline.
  */
-const CACHE = 'moneyrate-v1';
+const CACHE = 'moneyrate-v2';
 const APP_SHELL = ['/'];
 
 self.addEventListener('install', (event) => {
