@@ -1,4 +1,4 @@
-# Unit + seam tests (vitest) on every push and PR. Includes the zh script-leak
+# Unit + seam tests (vitest) and browser tests (Playwright) on every push and PR. Includes the zh script-leak
 # seam (src/lib/translations.zh.test.ts): a Traditional character in zh-CN or a
 # Simplified one in zh-TW fails this check.
 name: test
@@ -24,3 +24,17 @@ jobs:
           # host-TZ dependency (currencyChart labelled dates in local time until
           # the route pinned timeZone: 'UTC'). Its seam test only bites off-UTC.
           TZ: Asia/Tokyo
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

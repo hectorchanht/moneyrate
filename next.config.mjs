@@ -41,6 +41,8 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  // `next dev` would write an AGENTS.md, which the Dawn Gate refuses in this repo.
+  agentRules: false,
   // The shared Dawn chrome regions ship as raw HTML strings (`?raw`), verbatim.
   webpack: (config) => {
     config.module.rules.push({ resourceQuery: /raw/, type: "asset/source" });

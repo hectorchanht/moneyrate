@@ -169,7 +169,10 @@ const PushAlertsTab: React.FC<{ currencies: string[]; baseCur: string }> = ({ cu
   const [target, setTarget] = useState('');
   const [direction, setDirection] = useState<AlertDirection>('above');
   const [kind, setKind] = useState<AlertKind>('target');
-  const [perm, setPerm] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
+  // Also read on mount: the server has no Notification API, so reading it during
+  // render drew the enable button on the client only (React #418 on every load).
+  const [perm, setPerm] = useState<string>('unsupported');
+  useEffect(() => { if (typeof Notification !== 'undefined') setPerm(Notification.permission); }, []);
 
   const addAlert = () => {
     const targetNum = parseFloat(target);
