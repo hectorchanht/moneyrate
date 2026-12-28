@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openHome } from './openHome';
 
 // The home page's two <dialog>s: out of the Tab order while closed, keyboard-usable while open.
 test.use({ serviceWorkers: 'block' });
@@ -7,19 +8,6 @@ const DIALOGS = [
   { name: 'currency list', id: 'currency_list_modal', trigger: '[data-tour="tour-list-settings"]' },
   { name: 'rate alerts', id: 'rate_alerts_modal', trigger: 'section button.astryx-button' },
 ];
-
-async function openHome(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('tourSeen', 'true'));
-  await page.route(/currency-api|jsdelivr/, (route) => route.abort());
-  await page.route(/api\.frankfurter\.dev/, (route) =>
-    route.fulfill({
-      json: route.request().url().includes('/currencies')
-        ? ['USD', 'EUR'].map((iso_code) => ({ iso_code, name: iso_code }))
-        : [{ date: '2026-12-28', base: 'USD', quote: 'EUR', rate: 0.9 }],
-    })
-  );
-  await page.goto('/');
-}
 
 const focusIsInside = (page: Page, id: string) =>
   page.evaluate((dialogId) => !!document.activeElement?.closest(`#${dialogId}`), id);

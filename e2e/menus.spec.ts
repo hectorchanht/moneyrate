@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openHome } from './openHome';
 
 // Both top-bar menus open right under their button and inside the view, on the narrowest phone and on desktop.
 test.use({ serviceWorkers: 'block' });
@@ -12,16 +13,7 @@ for (const width of [320, 1280]) {
   for (const { name, trigger, items } of MENUS) {
     test(`${name} menu opens next to its button at ${width}px and closes on an outside click`, async ({ page }) => {
       await page.setViewportSize({ width, height: 640 });
-      await page.addInitScript(() => localStorage.setItem('tourSeen', 'true'));
-      await page.route(/currency-api|jsdelivr/, (route) => route.abort());
-      await page.route(/api\.frankfurter\.dev/, (route) =>
-        route.fulfill({
-          json: route.request().url().includes('/currencies')
-            ? ['USD', 'EUR'].map((iso_code) => ({ iso_code, name: iso_code }))
-            : [{ date: '2026-12-28', base: 'USD', quote: 'EUR', rate: 0.9 }],
-        })
-      );
-      await page.goto('/');
+      await openHome(page);
 
       const menu = page.getByRole('menu');
       // The button is server-rendered: click until React has hydrated it.
