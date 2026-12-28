@@ -36,6 +36,8 @@ for (const { name, id, trigger } of DIALOGS) {
     expect(await focusIsInside(page, id)).toBe(true);
     expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('DIALOG');
 
+    // The button's tooltip outlives the opening by up to 100ms, and Escape closes a tooltip first.
+    await expect(page.locator('[popover]:popover-open')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(dialog).not.toHaveAttribute('open');
     await expect(button).toBeFocused();
