@@ -52,6 +52,15 @@ async function focusReplayButton(page: Page) {
   await expect(replayBtn).toBeFocused();
 }
 
+// Moves the tour to feature step `n` with ArrowRight. driver.js drops the key
+// while a step is still animating (~400ms), so press again until the step shows.
+async function arrowToStep(page: Page, n: number) {
+  await expect(async () => {
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.driver-popover-progress-text')).toHaveText(`${n} / ${TOUR_STEP_COUNT}`, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+}
+
 test.describe('tour keyboard accessibility (A11Y-01)', () => {
   test('VERIFY-FIRST: keyboard-driven focus restoration baseline', async ({ page }) => {
     await seed(page);
@@ -68,8 +77,7 @@ test.describe('tour keyboard accessibility (A11Y-01)', () => {
     await expect(page.locator('.driver-popover')).toBeVisible();
 
     // ArrowRight advances a step (built-in allowKeyboardControl, no new code).
-    await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.driver-popover')).toBeVisible();
+    await arrowToStep(page, 1);
 
     // ArrowLeft goes back a step.
     await page.keyboard.press('ArrowLeft');
@@ -79,9 +87,7 @@ test.describe('tour keyboard accessibility (A11Y-01)', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('.driver-popover')).not.toBeVisible();
 
-    // BASELINE ASSERTION: does driver.js's built-in activeElement capture/
-    // restore already return focus to the "?" button on a keyboard-triggered
-    // close? This is the verify-first gate for Task 3's focus-restore branch.
+    // Focus goes back to the "?" button even though a step was taken.
     await expect(page.locator('.tour-replay-btn')).toBeFocused();
   });
 
@@ -93,23 +99,13 @@ test.describe('tour keyboard accessibility (A11Y-01)', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('.driver-popover')).toBeVisible();
 
-    // Advance through all 8 feature steps (welcome + 8 = 9 total renders) to
-    // reach the Done button on the final step.
-    for (let i = 0; i < 8; i++) {
-      await page.keyboard.press('ArrowRight');
-    }
-    await expect(page.locator('.driver-popover')).toBeVisible();
+    for (let n = 1; n <= TOUR_STEP_COUNT; n++) await arrowToStep(page, n);
 
-    // Trigger Done via keyboard: Tab to the done button inside the popover,
+    // Trigger Done via keyboard: focus the done button inside the popover,
     // then Enter — never page.click().
     const doneBtn = page.locator('.driver-popover-done-btn');
-    if (await doneBtn.count() > 0) {
-      await doneBtn.focus();
-      await page.keyboard.press('Enter');
-    } else {
-      // Fallback: Escape still exercises the same onDestroyed/onCloseClick path.
-      await page.keyboard.press('Escape');
-    }
+    await doneBtn.focus();
+    await page.keyboard.press('Enter');
     await expect(page.locator('.driver-popover')).not.toBeVisible();
 
     await expect(page.locator('.tour-replay-btn')).toBeFocused();

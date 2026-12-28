@@ -226,6 +226,8 @@ export default function Home() {
   // Does NOT read or write tourSeenAtom (D-03) and does NOT check any gates —
   // gating is the caller's responsibility.
   const startTour = useCallback(async () => {
+    // Read before the first await and before the popover takes focus.
+    const opener = document.activeElement as HTMLElement | null;
     // Lazy-loaded: keeps driver.js out of the initial bundle (returning visitors never need it).
     const { driver } = await import('driver.js');
     tourDriverRef.current?.destroy(); tourDriverRef.current = null;
@@ -298,15 +300,9 @@ export default function Home() {
         const dummy = document.getElementById('driver-dummy-element');
         ['aria-haspopup', 'aria-expanded', 'aria-controls'].forEach((a) => dummy?.removeAttribute(a));
       },
-      // Focus restoration (D-07 item 2): NO manual restore code here by
-      // design. driver.js 1.6.0 captures document.activeElement internally
-      // at drive()-time and restores it on every exit path below (Done,
-      // Close, Escape, overlay click) — verified via a keyboard-driven
-      // (Tab+Enter) Playwright baseline in e2e/tour.spec.ts BEFORE any of
-      // this task's code was written (03-RESEARCH.md Pitfall 3, 03-03-PLAN
-      // Task 1). The baseline passed against the pre-Task-3 code, so a
-      // second, redundant restore closure would only risk a double-focus
-      // event for zero accessibility gain. Do not add one.
+      // Focus restoration (D-07 item 2) is in onDestroyed: driver.js 1.6.0
+      // re-captures document.activeElement on every step, so after one step it
+      // "restores" focus to a popover button that no longer exists.
       onDoneClick: () => {
         setTourSeen(true);
         driverObj.destroy();
@@ -323,6 +319,7 @@ export default function Home() {
         // but never trust it: force-clear both locks here.
         document.body.style.overflow = '';
         document.documentElement.style.overflow = '';
+        opener?.focus();
       },
     });
 
