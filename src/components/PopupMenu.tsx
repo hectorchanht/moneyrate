@@ -20,7 +20,7 @@ export default function PopupMenu({ open, onClose, trigger, className = '', chil
   const { refs, floatingStyles } = useFloating({
     open,
     placement: 'bottom-start',
-    middleware: [offset(5), flip(), shift({ padding: 8 })],
+    middleware: [offset(5), flip({ crossAxis: false }), shift({ padding: 8 })],
     whileElementsMounted: autoUpdate,
   });
 

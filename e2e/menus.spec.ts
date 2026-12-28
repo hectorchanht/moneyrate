@@ -40,8 +40,8 @@ for (const width of [320, 1280]) {
       const gap = box.y - (button.y + button.height);
       expect(gap).toBeGreaterThanOrEqual(0);
       expect(gap).toBeLessThanOrEqual(12);
-      expect(box.x).toBeLessThan(button.x + button.width);
-      expect(box.x + box.width).toBeGreaterThan(button.x);
+      // Starts at the button, or as close to it as the 8px screen margin lets it.
+      expect(Math.abs(box.x - Math.min(button.x, width - 8 - box.width))).toBeLessThanOrEqual(1);
 
       await page.mouse.click(width - 5, 630);
       await expect(menu).toHaveCount(0);

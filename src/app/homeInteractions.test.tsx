@@ -241,9 +241,7 @@ describe('top-bar menus', () => {
     const menu = screen.getByRole('menu');
     await waitFor(() => expect(shift(menu)).toHaveLength(2));
     const [x, y] = shift(menu);
-    expect(x).toBeGreaterThanOrEqual(0);
-    expect(x + 220).toBeLessThanOrEqual(320);
-    expect(x).toBeLessThan(157 + 44);
+    expect(x).toBe(320 - 8 - 220); // slid left only as far as it must
     expect(y).toBeGreaterThanOrEqual(20 + 44);
     expect(y).toBeLessThanOrEqual(20 + 44 + 12);
 
