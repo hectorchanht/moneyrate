@@ -8,6 +8,7 @@ import AffiliateLinks from '@/components/AffiliateLinks';
 import ToolkitSection from '@/components/ToolkitSection';
 import CurrencyRow from '@/components/CurrencyRow';
 import InstallButton from '@/components/InstallButton';
+import PopupMenu from '@/components/PopupMenu';
 import SearchBar from '@/components/SearchBar';
 import ThemeToggle from '@/components/ThemeToggle';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -607,50 +608,48 @@ export default function Home() {
             <div className='flex gap-1 w-full items-center mb-2'>
               <CurrencyListModal data={displayNames} baseCur={baseCur} />
               {/* Share menu: copy link (existing) + share-as-image rate card (D). */}
-              <div className="relative shrink-0">
+              <PopupMenu
+                open={shareMenuOpen}
+                onClose={() => setShareMenuOpen(false)}
+                trigger={
+                  <button
+                    type="button"
+                    onClick={() => { vibrate(haptics); setShareMenuOpen(v => !v); }}
+                    title={i18n.settings.shareTitle}
+                    aria-label={i18n.settings.shareTitle}
+                    aria-expanded={shareMenuOpen}
+                    aria-haspopup="menu"
+                    data-tour="tour-share"
+                    className="h-[44px] w-[44px] flex items-center justify-center relative"
+                  >
+                    <ShareSvg />
+                    {shareCopied && (
+                      <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-[10px] whitespace-nowrap opacity-70">Copied!</span>
+                    )}
+                  </button>
+                }
+              >
                 <button
                   type="button"
-                  onClick={() => { vibrate(haptics); setShareMenuOpen(v => !v); }}
-                  title={i18n.settings.shareTitle}
-                  aria-label={i18n.settings.shareTitle}
-                  aria-expanded={shareMenuOpen}
-                  aria-haspopup="menu"
-                  data-tour="tour-share"
-                  className="h-[44px] w-[44px] flex items-center justify-center relative"
+                  role="menuitem"
+                  className="btn btn-ghost btn-sm justify-start gap-2"
+                  onClick={() => { setShareMenuOpen(false); vibrate(haptics); onShare(); }}
+                  aria-label={i18n.settings.shareCopyLink}
+                  title={i18n.settings.shareCopyLink}
                 >
-                  <ShareSvg />
-                  {shareCopied && (
-                    <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-[10px] whitespace-nowrap opacity-70">Copied!</span>
-                  )}
+                  <ShareSvg className="size-5" />
                 </button>
-                {shareMenuOpen && (
-                  <>
-                    <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setShareMenuOpen(false)} />
-                    <div className="absolute left-0 top-full mt-1 z-50 w-44 rounded-box bg-base-200 shadow-lg p-1 flex flex-col" role="menu">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="btn btn-ghost btn-sm justify-start gap-2"
-                        onClick={() => { setShareMenuOpen(false); vibrate(haptics); onShare(); }}
-                        aria-label={i18n.settings.shareCopyLink}
-                        title={i18n.settings.shareCopyLink}
-                      >
-                        <ShareSvg className="size-5" />
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="btn btn-ghost btn-sm justify-start gap-2"
-                        onClick={doShareImage}
-                        aria-label={i18n.settings.shareImage}
-                        title={i18n.settings.shareImage}
-                      >
-                        <ImageSvg className="size-5" />
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="btn btn-ghost btn-sm justify-start gap-2"
+                  onClick={doShareImage}
+                  aria-label={i18n.settings.shareImage}
+                  title={i18n.settings.shareImage}
+                >
+                  <ImageSvg className="size-5" />
+                </button>
+              </PopupMenu>
               <AstryxScope className="shrink-0">
                 <IconButton
                   variant="ghost"
@@ -665,39 +664,38 @@ export default function Home() {
               {/* Language menu: one-tap globe in the top bar — the settings
                   select buried it where nobody looked. Same 30 languages as
                   the settings select (languageOptions, single source). */}
-              <div className="relative shrink-0">
-                <AstryxScope>
-                  <IconButton
-                    variant="ghost"
-                    size="lg"
-                    onClick={() => { vibrate(haptics); setLangMenuOpen(v => !v); }}
-                    tooltip={i18n.settings.language}
-                    label={i18n.settings.language}
-                    aria-expanded={langMenuOpen}
-                    aria-haspopup="menu"
-                    icon={<GlobeSvg />}
-                  />
-                </AstryxScope>
-                {langMenuOpen && (
-                  <>
-                    <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setLangMenuOpen(false)} />
-                    <div className="absolute left-0 top-full mt-1 z-50 w-44 max-h-72 overflow-y-auto rounded-box bg-base-200 shadow-lg p-1 flex flex-col" role="menu">
-                      {languageOptions.map(({ value, label }) => (
-                        <button
-                          key={value}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={language === value}
-                          className={`btn btn-ghost btn-sm justify-start ${language === value ? 'text-primary font-semibold' : ''}`}
-                          onClick={() => { setLanguage(value); setLangMenuOpen(false); vibrate(haptics); }}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
+              <PopupMenu
+                open={langMenuOpen}
+                onClose={() => setLangMenuOpen(false)}
+                className="max-h-72 overflow-y-auto"
+                trigger={
+                  <AstryxScope>
+                    <IconButton
+                      variant="ghost"
+                      size="lg"
+                      onClick={() => { vibrate(haptics); setLangMenuOpen(v => !v); }}
+                      tooltip={i18n.settings.language}
+                      label={i18n.settings.language}
+                      aria-expanded={langMenuOpen}
+                      aria-haspopup="menu"
+                      icon={<GlobeSvg />}
+                    />
+                  </AstryxScope>
+                }
+              >
+                {languageOptions.map(({ value, label }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={language === value}
+                    className={`btn btn-ghost btn-sm justify-start ${language === value ? 'text-primary font-semibold' : ''}`}
+                    onClick={() => { setLanguage(value); setLangMenuOpen(false); vibrate(haptics); }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </PopupMenu>
               <ThemeToggle />
               {/* One-tap historical rates — the picker used to hide behind a
                   settings checkbox nobody found (moved out of settings 2026-10-08). */}
