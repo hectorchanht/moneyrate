@@ -13,7 +13,11 @@ name: moneyrate-deploy
 # Runtime secrets (CRON_SECRET, RESEND_API_KEY, RESEND_FROM_EMAIL,
 # GUMROAD_ACCESS_TOKEN, GUMROAD_PRODUCT_PERMALINK, TESTER_UNLOCK_CODE) live on
 # the Worker (`wrangler secret put`), never in this file.
+# Every push to master deploys: moneyrate.pages.dev (dawn-infra front-doors) serves this Worker, so it must not
+# lag behind the site.
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
     inputs:
       mode:
@@ -35,7 +39,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: moneyrate-deploy (${{ inputs.mode }})
+    name: moneyrate-deploy (${{ inputs.mode || 'deploy' }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -62,7 +66,7 @@ jobs:
       # resolves the binding from the live Worker's settings — absent on a fresh Worker (run 50829688930).
       # Plain `wrangler deploy` once creates the Worker and provisions NEXT_INC_CACHE_KV.
       - name: Bootstrap worker if absent
-        if: inputs.mode == 'deploy'
+        if: (inputs.mode || 'deploy') == 'deploy'
         run: |
           if npx wrangler deployments list --name moneyrate >/dev/null 2>&1; then echo "worker exists"; else npx wrangler deploy; fi
         env:
@@ -72,8 +76,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: f1868a071996e836eae6da2b65f37929
       - if: inputs.mode != 'check'
-        name: ${{ inputs.mode == 'deploy' && 'Deploy worker' || 'Upload non-live version' }}
-        run: npx opennextjs-cloudflare ${{ inputs.mode == 'deploy' && 'deploy' || 'upload' }}
+        name: ${{ (inputs.mode || 'deploy') == 'deploy' && 'Deploy worker' || 'Upload non-live version' }}
+        run: npx opennextjs-cloudflare ${{ (inputs.mode || 'deploy') == 'deploy' && 'deploy' || 'upload' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           # Dawn personal account (not a secret)
