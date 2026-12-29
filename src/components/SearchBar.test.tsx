@@ -89,4 +89,25 @@ describe('SearchBar', () => {
 
     expect(store.get(currency2DisplayAtom)).toContain('JPY');
   });
+
+  it('adds the clicked result, not the highlighted one, and closes the list', async () => {
+    const user = userEvent.setup();
+    const { store } = renderSearchBar({ EUR: 'Euro', GBP: 'Pound', JPY: 'Yen' });
+
+    await user.type(screen.getByRole('combobox'), 'p'); // GBP is highlighted
+    await user.click(screen.getByRole('option', { name: /JPY/ }));
+
+    expect(store.get(currency2DisplayAtom)).toEqual(['JPY']);
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('Escape clears the search and adds nothing', async () => {
+    const user = userEvent.setup();
+    const { store } = renderSearchBar({ EUR: 'Euro' });
+
+    await user.type(screen.getByRole('combobox'), 'eur{Escape}');
+
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('');
+    expect(store.get(currency2DisplayAtom)).toEqual([]);
+  });
 });

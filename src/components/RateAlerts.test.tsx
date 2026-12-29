@@ -110,6 +110,37 @@ describe('push alerts', () => {
   });
 });
 
+describe('notification permission', () => {
+  const browser = (permission: string, answer = permission) => {
+    const requestPermission = vi.fn(async () => answer);
+    vi.stubGlobal('Notification', { permission, requestPermission });
+    return requestPermission;
+  };
+  const enable = () => screen.queryByRole('button', { name: /Enable notifications/ });
+
+  it('is asked for only on a click, and the button goes once granted', async () => {
+    const request = browser('default', 'granted');
+    renderAlerts();
+    expect(request).not.toHaveBeenCalled();
+    fireEvent.click(enable()!);
+    await waitFor(() => expect(enable()).toBeNull());
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('a refusal keeps the button and says where to undo it', async () => {
+    browser('default', 'denied');
+    renderAlerts();
+    fireEvent.click(enable()!);
+    await waitFor(() => expect(enable()!.textContent).toMatch(/blocked — allow in browser settings/));
+  });
+
+  it('is not offered when already granted', async () => {
+    browser('granted');
+    renderAlerts();
+    await waitFor(() => expect(enable()).toBeNull());
+  });
+});
+
 describe('email alerts', () => {
   const openEmail = (email: string, target = '160') => {
     renderAlerts();
