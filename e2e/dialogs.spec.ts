@@ -57,3 +57,23 @@ for (const { name, id, trigger } of DIALOGS) {
     }
   });
 }
+
+// KNOWN BUG: the fallback selects a field added to <body>, which an open modal
+// <dialog> makes inert, so nothing is copied while the button shows a check mark.
+// `test.fail` turns red once this is fixed: change it to `test` then.
+test.fail('BUG: the tip key is copied from the settings dialog even when the clipboard API refuses', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => {
+    localStorage.setItem('dawn_tip_license_key', 'TIP-1');
+    navigator.clipboard.writeText = async () => { throw new DOMException('denied', 'NotAllowedError'); };
+  });
+  await openHome(page);
+  const dialog = page.locator('#currency_list_modal');
+  await expect(async () => {
+    if (!(await dialog.evaluate((d: HTMLDialogElement) => d.open))) await page.locator('[data-tour="tour-list-settings"]').click();
+    expect(await dialog.evaluate((d: HTMLDialogElement) => d.open)).toBe(true);
+  }).toPass();
+  await dialog.getByRole('tab', { name: 'Settings' }).click();
+  await dialog.getByRole('button', { name: 'Copy tip license key' }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('TIP-1');
+});

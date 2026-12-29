@@ -116,6 +116,43 @@ describe('supporter status', () => {
   });
 });
 
+describe('copying the tip key', () => {
+  const copy = () => fireEvent.click(screen.getByRole('button', { name: 'Copy tip license key' }));
+  const clipboard = (writeText: (text: string) => Promise<void>) =>
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+  it('copies the stored key', async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    clipboard(writeText);
+    localStorage.setItem('dawn_tip_license_key', 'TIP-1');
+    show(<SponsoredStripSettings />);
+    await screen.findByDisplayValue('TIP-1');
+    copy();
+    expect(writeText.mock.calls).toEqual([['TIP-1']]);
+  });
+
+  // jsdom has no inert: that this copies nothing inside the open dialog is pinned in e2e/dialogs.spec.ts.
+  it('falls back to copying a selected field when the clipboard is refused, and removes the field', async () => {
+    clipboard(async () => { throw new DOMException('denied', 'NotAllowedError'); });
+    let copied = '';
+    // jsdom has no execCommand; the real one copies the selected text.
+    const execCommand = vi.fn((_command: string) => {
+      const field = document.querySelector('textarea')!;
+      copied = field.value.slice(field.selectionStart, field.selectionEnd);
+      return true;
+    });
+    Object.defineProperty(document, 'execCommand', { value: execCommand, configurable: true });
+    localStorage.setItem('dawn_tip_license_key', 'TIP-1');
+    show(<SponsoredStripSettings />);
+    await screen.findByDisplayValue('TIP-1');
+    copy();
+    await waitFor(() => expect(execCommand.mock.calls).toEqual([['copy']]));
+    expect(copied).toBe('TIP-1');
+    expect(document.querySelector('textarea')).toBeNull();
+    delete (document as { execCommand?: unknown }).execCommand;
+  });
+});
+
 describe('currency list', () => {
   const names = { usd: 'US Dollar', eur: 'Euro', jpy: 'Japanese Yen' };
 

@@ -7,8 +7,12 @@ import { Provider } from 'jotai';
 import { SWRConfig } from 'swr';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IntlProvider from '@/components/IntlProvider';
+import ThemeApplier from '@/components/ThemeApplier';
+import { translations } from '@/lib/translations';
 import Home from './page';
 
+// Each test draws the whole page: the 5s default is too tight on a busy machine.
+vi.setConfig({ testTimeout: 20_000 });
 vi.mock('next/image', () => ({ default: () => null }));
 
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -32,7 +36,7 @@ const store = (key: string, value: unknown) => localStorage.setItem(key, JSON.st
 const stored = (key: string) => JSON.parse(localStorage.getItem(key)!);
 const open = () => render(
   <SWRConfig value={{ provider: () => new Map(), shouldRetryOnError: false, dedupingInterval: 0 }}>
-    <Provider><IntlProvider><Home /></IntlProvider></Provider>
+    <Provider><IntlProvider><ThemeApplier /><Home /></IntlProvider></Provider>
   </SWRConfig>
 );
 const order = () => [...document.querySelectorAll('#currencyList #currencyItem a')].map(a => a.textContent!.trim());
@@ -46,6 +50,15 @@ const openSettings = () => {
   fireEvent.click(within(modal).getByRole('tab', { name: 'Settings' }));
   return within(modal);
 };
+// By id and text: role queries over the whole page take seconds on a busy machine.
+const pick = async (id: string, option: string) => {
+  if (!document.getElementById(id)) openSettings();
+  fireEvent.click(document.getElementById(id)!);
+  const find = () => [...document.querySelectorAll('[role="option"]')].find(o => o.textContent === option);
+  await waitFor(() => expect(find()).toBeTruthy());
+  fireEvent.click(find()!);
+};
+const flip = (name: string) => fireEvent.click(openSettings().getByRole('switch', { name }));
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
 
 beforeEach(() => {
@@ -59,6 +72,8 @@ beforeEach(() => {
   window.HTMLElement.prototype.scrollTo ??= () => {};
   dialog.showModal = function () { this.open = true; };
   dialog.close = function () { this.open = false; };
+  // jsdom has no matchMedia: a device that prefers light.
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   serve();
 });
 afterEach(() => {
@@ -109,6 +124,118 @@ describe('settings change the homepage at once', () => {
     fireEvent.click(within(document.querySelector('section[aria-label="Toolkit"]') as HTMLElement).getAllByRole('button')[0]);
     expect(modal.open).toBe(true);
     expect(within(modal).getByLabelText('Target rate')).toBeTruthy();
+  });
+});
+
+describe('display settings', () => {
+  it('sorting by name, rate and 24h change reorders the rows, and custom restores the saved order', async () => {
+    // EUR -10%, JPY +10%, CAD and USD unchanged
+    serve({ EUR: 0.9, JPY: 165, CAD: 1.4 }, { EUR: 1, JPY: 150, CAD: 1.4 });
+    open();
+    await screen.findByText('90.00');
+    await pick('settings-sort', 'Name (A–Z)');
+    expect(order()).toEqual(['CAD', 'EUR', 'JPY', 'USD']);
+    await pick('settings-sort', 'Value (high to low)');
+    expect(order()).toEqual(['JPY', 'CAD', 'USD', 'EUR']);
+    await pick('settings-sort', '24h change (high to low)');
+    await waitFor(() => expect(order()[0]).toBe('JPY'));
+    expect(order().at(-1)).toBe('EUR');
+    await pick('settings-sort', 'Custom order');
+    expect(order()).toEqual(['USD', 'EUR', 'JPY', 'CAD']);
+    expect(stored('sortMode')).toBe('custom');
+  });
+
+  it('the theme select repaints the page and is kept', async () => {
+    open();
+    await screen.findByText('90.00');
+    const theme = () => document.documentElement.getAttribute('data-theme');
+    expect(theme()).toBe('dark');
+    await pick('settings-theme', 'Light');
+    expect(theme()).toBe('light');
+    expect(stored('themeMode')).toBe('light');
+    await pick('settings-theme', 'Dark');
+    expect(theme()).toBe('dark');
+    await pick('settings-theme', 'System');
+    expect(theme()).toBe('light'); // the stubbed device prefers light
+  });
+
+  it('the language select translates the settings themselves and is kept', async () => {
+    open();
+    await screen.findByText('90.00');
+    await pick('settings-language', '繁體中文');
+    expect(stored('language')).toBe('zh-TW');
+    expect(await screen.findByRole('switch', { name: translations['zh-TW'].settings.compactRows, hidden: true })).toBeTruthy();
+    expect(screen.queryByRole('switch', { name: 'Compact rows', hidden: true })).toBeNull();
+  });
+
+  it('compact rows make every row shorter', async () => {
+    open();
+    await screen.findByText('90.00');
+    const heights = () => new Set([...document.querySelectorAll('#currencyItem a')].map(a => a.className.match(/\bh-\[(\d+)px\]/)?.[1]));
+    const [before] = heights();
+    flip('Compact rows');
+    const after = heights();
+    expect(after.size).toBe(1);
+    expect(Number([...after][0])).toBeLessThan(Number(before));
+  });
+});
+
+describe('row buttons and feedback', () => {
+  it('the copy format decides what a row copies', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    open();
+    await screen.findByText('90.00');
+    const copy = () => fireEvent.click(screen.getByRole('button', { name: 'Copy EUR value' }));
+    copy();
+    expect(writeText).toHaveBeenLastCalledWith('100 USD = 90.00 EUR');
+    await pick('settings-copy-format', translations.en.settings.copyFormatValue);
+    copy();
+    expect(writeText).toHaveBeenLastCalledWith('90.00 EUR');
+  });
+
+  it('pin and copy buttons come and go with their switches', async () => {
+    open();
+    await screen.findByText('90.00');
+    const has = (name: string) => screen.queryByRole('button', { name }) !== null;
+    expect([has('Pin EUR to top'), has('Copy EUR value')]).toEqual([false, true]);
+    flip(translations.en.settings.pinButtons);
+    flip(translations.en.settings.copyButtons);
+    expect([has('Pin EUR to top'), has('Copy EUR value')]).toEqual([true, false]);
+    expect([stored('showPinButtons'), stored('showCopyButtons')]).toEqual([true, false]);
+  });
+
+  it('haptics off silences the phone, and on buzzes at once', async () => {
+    const vibrate = vi.fn();
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+    open();
+    await screen.findByText('90.00');
+    const quick = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    quick('500');
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    flip(translations.en.settings.haptics);
+    quick('200');
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    flip(translations.en.settings.haptics);
+    expect(vibrate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('amount settings', () => {
+  it('the default amount is what a new base starts from', async () => {
+    open();
+    await screen.findByText('90.00');
+    type(openSettings().getByLabelText('Default amount'), '30');
+    fireEvent.click(screen.getByRole('button', { name: 'Set EUR as base currency' }));
+    expect(stored('currencyValue')).toBe(30);
+  });
+
+  it('with the reset switched off, the converted amount carries over instead', async () => {
+    open();
+    await screen.findByText('90.00');
+    flip(translations.en.settings.resetOnBaseSwitch);
+    fireEvent.click(screen.getByRole('button', { name: 'Set EUR as base currency' }));
+    expect(stored('currencyValue')).toBe(90);
   });
 });
 

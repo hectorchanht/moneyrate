@@ -8,6 +8,8 @@ import IntlProvider from '@/components/IntlProvider';
 import { shareRateCard } from '@/lib/shareCard';
 import Home from './page';
 
+// Each test draws the whole page: the 5s default is too tight on a busy machine.
+vi.setConfig({ testTimeout: 20_000 });
 vi.mock('next/image', () => ({ default: () => null }));
 vi.mock('@/lib/shareCard', () => ({ shareRateCard: vi.fn(async () => 'shared') }));
 

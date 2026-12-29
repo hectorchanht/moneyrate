@@ -147,4 +147,43 @@ describe('CurrencyRow', () => {
 
     expect(writeText).toHaveBeenCalledWith('41,434,875.00 USD');
   });
+
+  it.each(['Enter', ' '])('the %j key makes a focused currency the base', (key) => {
+    const onSelectBase = vi.fn();
+    render(<CurrencyRow {...baseProps} cur="EUR" val={0.9} name="Euro" onSelectBase={onSelectBase} />);
+    const value = screen.getByRole('button', { name: 'Set EUR as base currency' });
+    expect(value.tabIndex).toBe(0);
+    fireEvent.keyDown(value, { key: 'Tab' });
+    expect(onSelectBase).not.toHaveBeenCalled();
+    // false = default prevented, so Space does not also scroll the page
+    expect(fireEvent.keyDown(value, { key })).toBe(false);
+    expect(onSelectBase).toHaveBeenCalledTimes(1);
+    expect(onSelectBase).toHaveBeenCalledWith('EUR');
+  });
+
+  it('Enter leaves the amount and shows the result; Enter inside an IME does not', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<CurrencyRow {...baseProps} cur="USD" val={1} name="US Dollar" />);
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    await user.clear(input);
+    await user.type(input, '5+3');
+    rerender(<CurrencyRow {...baseProps} cur="USD" val={1} name="US Dollar" currencyValue={8} />);
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('5+3');
+    await user.keyboard('{Enter}');
+    expect(document.activeElement).not.toBe(input);
+    expect(input.value).toBe('8');
+  });
+
+  it('an unfinished expression keeps the last valid amount', () => {
+    const onValueChange = vi.fn();
+    render(<CurrencyRow {...baseProps} cur="USD" val={1} name="US Dollar" onValueChange={onValueChange} />);
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '5+' } });
+    expect(onValueChange).not.toHaveBeenCalled();
+    fireEvent.blur(input);
+    expect(input.value).toBe('100');
+  });
 });

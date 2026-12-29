@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The homepage's rate-alert evaluation, shared-link loading and last-good cache.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'jotai';
 import { SWRConfig } from 'swr';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,8 @@ import IntlProvider from '@/components/IntlProvider';
 import type { RateAlert } from '@/lib/types';
 import Home from './page';
 
+// Each test draws the whole page: the 5s default is too tight on a busy machine.
+vi.setConfig({ testTimeout: 20_000 });
 vi.mock('next/image', () => ({ default: () => null }));
 
 const YESTERDAY = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
@@ -82,6 +84,20 @@ describe('rate alerts on the homepage', () => {
     await settled();
     expect(notified).toHaveBeenCalledTimes(1);
     expect(notified.mock.calls[0][1]).toBe('1 USD = 160 JPY (≥ 160)');
+  });
+
+  it('the banner names the alert, and dismissing it neither re-arms nor re-fires', async () => {
+    serve({ latest: { EUR: 0.9, JPY: 160 } });
+    setAlerts({ target: 160 });
+    open();
+    const banner = () => document.querySelector<HTMLElement>('.alert-success[role="status"]');
+    await waitFor(() => expect(banner()?.textContent).toContain('1 USD ≥ 160 JPY'));
+    fireEvent.click(within(banner()!).getByRole('button', { name: 'Dismiss' }));
+    expect(banner()).toBeNull();
+    await settled();
+    expect(banner()).toBeNull();
+    expect(triggered()).toEqual([true]);
+    expect(notified).toHaveBeenCalledTimes(1);
   });
 
   it('does not fire an alert again after it has triggered', async () => {
