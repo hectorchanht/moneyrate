@@ -1,45 +1,32 @@
 "use client";
 
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
+import { DropdownMenu, type DropdownMenuProps } from '@astryxdesign/core';
 import type { ReactNode } from 'react';
 
 /**
- * The one way this app opens a menu on a button. Floating UI places it: 5px
- * below the trigger, slid sideways to stay on screen, above it when there is
- * no room below. Never pin a popup with `absolute top-full` instead: at 320px
- * the language menu ran 49px off the right edge.
- * The caller owns `open`; the transparent backdrop closes on an outside click.
+ * The one way this app opens a menu on a button: the Astryx DropdownMenu in the
+ * app's look (.mr-menu in src/theme/astryx-scope.css). The kit brings the
+ * behaviour: it stays on screen, the arrow keys, Home / End and typing move,
+ * Enter picks, and Escape, a pick or an outside tap closes it and returns focus.
+ * `trigger` renders the button: spread its props. Rows are DropdownMenuItem or
+ * DropdownMenuRadioItem.
  */
-export default function PopupMenu({ open, onClose, trigger, className = '', children }: {
-  open: boolean;
-  onClose: () => void;
-  trigger: ReactNode;
-  className?: string;
+export default function PopupMenu({ trigger, onOpen, children }: {
+  trigger: NonNullable<DropdownMenuProps['renderTrigger']>;
+  onOpen?: () => void;
   children: ReactNode;
 }) {
-  const { refs, floatingStyles } = useFloating({
-    open,
-    placement: 'bottom-start',
-    middleware: [offset(5), flip({ crossAxis: false }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-
   return (
-    <div className="relative shrink-0" ref={refs.setReference}>
-      {trigger}
-      {open && (
-        <>
-          <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={onClose} />
-          <div
-            ref={refs.setFloating}
-            style={floatingStyles}
-            className={`z-50 w-44 rounded-box bg-base-200 shadow-lg p-1 flex flex-col ${className}`}
-            role="menu"
-          >
-            {children}
-          </div>
-        </>
-      )}
+    <div className="astryx-scope relative shrink-0">
+      <DropdownMenu
+        renderTrigger={trigger}
+        onOpenChange={(open) => { if (open) onOpen?.(); }}
+        menuWidth="11rem"
+        menuMaxHeight={360}
+        className="mr-menu"
+      >
+        {children}
+      </DropdownMenu>
     </div>
   );
 }

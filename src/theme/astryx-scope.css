@@ -111,3 +111,19 @@
   width: 1.5rem;
   height: 1.5rem;
 }
+
+/*
+ * The kit menu in the app's look (components/PopupMenu.tsx). The chosen row is
+ * bold in the accent colour, so the kit's radio dot is not drawn.
+ */
+.mr-menu {
+  font-family: inherit;
+}
+.mr-menu .astryx-dropdown-menu-radio {
+  display: none;
+}
+.mr-menu [aria-checked="true"],
+.mr-menu [aria-checked="true"] * {
+  color: var(--color-text-accent);
+  font-weight: 600;
+}

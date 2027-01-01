@@ -1,7 +1,7 @@
 "use client";
 
 import { DawnFooter } from "@/components/DawnChrome";
-import { Button, IconButton } from '@astryxdesign/core';
+import { Button, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, IconButton } from '@astryxdesign/core';
 import AstryxScope from '@/components/AstryxScope';
 import CurrencyListModal, { languageOptions } from '@/components/CurrencyListModal';
 import AffiliateLinks from '@/components/AffiliateLinks';
@@ -191,8 +191,6 @@ export default function Home() {
   }, [hydrated]);
 
   const [shareCopied, setShareCopied] = useState(false);
-  const [shareMenuOpen, setShareMenuOpen] = useState(false);
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [firedAlert, setFiredAlert] = useState<{ alert: RateAlert; value: number } | null>(null);
 
   const onShare = useCallback(async () => {
@@ -531,7 +529,6 @@ export default function Home() {
   // Share-as-image (D): render a rate-card PNG and share it (Web Share files)
   // or download it when sharing isn't available.
   const doShareImage = useCallback(async () => {
-    setShareMenuOpen(false);
     vibrate(haptics);
     const cardRows = rows
       .filter(([c]) => c !== baseCur)
@@ -606,16 +603,13 @@ export default function Home() {
               <CurrencyListModal data={displayNames} baseCur={baseCur} />
               {/* Share menu: copy link (existing) + share-as-image rate card (D). */}
               <PopupMenu
-                open={shareMenuOpen}
-                onClose={() => setShareMenuOpen(false)}
-                trigger={
+                onOpen={() => vibrate(haptics)}
+                trigger={(props) => (
                   <button
+                    {...props}
                     type="button"
-                    onClick={() => { vibrate(haptics); setShareMenuOpen(v => !v); }}
                     title={i18n.settings.shareTitle}
                     aria-label={i18n.settings.shareTitle}
-                    aria-expanded={shareMenuOpen}
-                    aria-haspopup="menu"
                     data-tour="tour-share"
                     className="h-[44px] w-[44px] flex items-center justify-center relative"
                   >
@@ -624,28 +618,18 @@ export default function Home() {
                       <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 text-[10px] whitespace-nowrap opacity-70">Copied!</span>
                     )}
                   </button>
-                }
+                )}
               >
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="btn btn-ghost btn-sm justify-start gap-2"
-                  onClick={() => { setShareMenuOpen(false); vibrate(haptics); onShare(); }}
-                  aria-label={i18n.settings.shareCopyLink}
-                  title={i18n.settings.shareCopyLink}
-                >
-                  <ShareSvg className="size-5" />
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="btn btn-ghost btn-sm justify-start gap-2"
+                <DropdownMenuItem
+                  icon={<span title={i18n.settings.shareCopyLink}><ShareSvg className="size-5" /></span>}
+                  label={<span className="sr-only">{i18n.settings.shareCopyLink}</span>}
+                  onClick={() => { vibrate(haptics); onShare(); }}
+                />
+                <DropdownMenuItem
+                  icon={<span title={i18n.settings.shareImage}><ImageSvg className="size-5" /></span>}
+                  label={<span className="sr-only">{i18n.settings.shareImage}</span>}
                   onClick={doShareImage}
-                  aria-label={i18n.settings.shareImage}
-                  title={i18n.settings.shareImage}
-                >
-                  <ImageSvg className="size-5" />
-                </button>
+                />
               </PopupMenu>
               <AstryxScope className="shrink-0">
                 <IconButton
@@ -662,36 +646,27 @@ export default function Home() {
                   select buried it where nobody looked. Same 30 languages as
                   the settings select (languageOptions, single source). */}
               <PopupMenu
-                open={langMenuOpen}
-                onClose={() => setLangMenuOpen(false)}
-                className="max-h-72 overflow-y-auto"
-                trigger={
+                onOpen={() => vibrate(haptics)}
+                trigger={(props) => (
                   <AstryxScope>
                     <IconButton
+                      {...props}
                       variant="ghost"
                       size="lg"
-                      onClick={() => { vibrate(haptics); setLangMenuOpen(v => !v); }}
                       tooltip={i18n.settings.language}
                       label={i18n.settings.language}
-                      aria-expanded={langMenuOpen}
-                      aria-haspopup="menu"
                       icon={<GlobeSvg />}
                     />
                   </AstryxScope>
-                }
+                )}
               >
-                {languageOptions.map(({ value, label }) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={language === value}
-                    className={`btn btn-ghost btn-sm justify-start ${language === value ? 'text-primary font-semibold' : ''}`}
-                    onClick={() => { setLanguage(value); setLangMenuOpen(false); vibrate(haptics); }}
-                  >
-                    {label}
-                  </button>
-                ))}
+                <DropdownMenuRadioGroup
+                  label={i18n.settings.language}
+                  value={language}
+                  onChange={(v) => { setLanguage(v as Language); vibrate(haptics); }}
+                >
+                  {languageOptions.map(({ value, label }) => <DropdownMenuRadioItem key={value} value={value} label={label} />)}
+                </DropdownMenuRadioGroup>
               </PopupMenu>
               <ThemeToggle />
               {/* One-tap historical rates — the picker used to hide behind a

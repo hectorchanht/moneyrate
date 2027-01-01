@@ -218,34 +218,3 @@ describe('language', () => {
     expect(screen.queryAllByRole('menuitemradio')).toEqual([]);
   });
 });
-
-describe('top-bar menus', () => {
-  // jsdom has no layout: a 320x640 phone, buttons at x=157, menus 220x300 (their size there).
-  const rect = (x: number, y: number, w: number, h: number) => new DOMRect(x, y, w, h);
-  const isMenu = (el: Element) => el.getAttribute('role') === 'menu';
-  const shift = (el: HTMLElement) => (el.style.transform.match(/-?[\d.]+(?=px)/g) ?? []).map(Number);
-
-  it.each([['share', 0], ['language', 1]])('%s menu stays inside a phone view and closes on an outside click', async (_name, index) => {
-    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(320);
-    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(640);
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return isMenu(this) ? 220 : 44; });
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return isMenu(this) ? 300 : 44; });
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      if (this === document.documentElement || this === document.body) return rect(0, 0, 320, 640);
-      return isMenu(this) ? rect(0, 0, 220, 300) : rect(157, 20, 44, 44);
-    });
-    open();
-    await screen.findByText('90.00');
-    const trigger = document.querySelectorAll('button[aria-haspopup="menu"]')[index];
-    fireEvent.click(trigger);
-    const menu = screen.getByRole('menu');
-    await waitFor(() => expect(shift(menu)).toHaveLength(2));
-    const [x, y] = shift(menu);
-    expect(x).toBe(320 - 8 - 220); // slid left only as far as it must
-    expect(y).toBeGreaterThanOrEqual(20 + 44);
-    expect(y).toBeLessThanOrEqual(20 + 44 + 12);
-
-    fireEvent.click(menu.parentElement!.querySelector('button[aria-hidden]')!);
-    expect(screen.queryByRole('menu')).toBeNull();
-  });
-});

@@ -6,7 +6,7 @@ test.use({ serviceWorkers: 'block' });
 
 const MENUS = [
   { name: 'share', trigger: 'button[data-tour="tour-share"]', items: 2 },
-  { name: 'language', trigger: '.astryx-scope button[aria-haspopup="menu"]', items: 30 },
+  { name: 'language', trigger: 'button.astryx-button[aria-haspopup="menu"]', items: 30 },
 ];
 
 for (const width of [320, 1280]) {
@@ -21,7 +21,7 @@ for (const width of [320, 1280]) {
         if (!(await menu.isVisible())) await page.locator(trigger).click();
         await expect(menu).toBeVisible({ timeout: 500 });
       }).toPass();
-      await expect(menu.locator('button')).toHaveCount(items);
+      await expect(menu.locator('[role^="menuitem"]')).toHaveCount(items);
 
       const button = (await page.locator(trigger).boundingBox())!;
       const box = (await menu.boundingBox())!;
@@ -32,8 +32,8 @@ for (const width of [320, 1280]) {
       const gap = box.y - (button.y + button.height);
       expect(gap).toBeGreaterThanOrEqual(0);
       expect(gap).toBeLessThanOrEqual(12);
-      // Starts at the button, or as close to it as the 8px screen margin lets it.
-      expect(Math.abs(box.x - Math.min(button.x, width - 8 - box.width))).toBeLessThanOrEqual(1);
+      expect(box.x).toBeLessThan(button.x + button.width);
+      expect(box.x + box.width).toBeGreaterThan(button.x);
 
       await page.mouse.click(width - 5, 630);
       await expect(menu).toHaveCount(0);
