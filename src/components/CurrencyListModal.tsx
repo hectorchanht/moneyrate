@@ -26,7 +26,7 @@ import { track } from '@/lib/analytics';
 import { CopyFormat, Language, SortMode, ThemeMode } from '@/lib/types';
 import { useAtom } from 'jotai';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button, IconButton, Selector, Switch, TextInput, ToggleButton } from '@astryxdesign/core';
+import { Button, IconButton, Selector, Switch, Tab, TabList, TextInput, ToggleButton } from '@astryxdesign/core';
 import AppDialog from './AppDialog';
 import AstryxScope from './AstryxScope';
 import CountryImg from './CountryImg';
@@ -597,11 +597,13 @@ const CurrencyListTable: React.FC<CurrencyListTableProps> = ({ data }) => {
   </div>
 };
 
-const CurrencyListModal: React.FC<CurrencyListModalProps> = ({ data, baseCur }) => {
-  // Default to the currency list tab (1): the toolbar icon is a list icon,
-  // so users expect the list — not Settings — on open.
-  const [activeTab, setActiveTab] = useState(1);
+const TAB_NAMES = { list: 'Currency list', settings: 'Settings' };
+type ListTab = keyof typeof TAB_NAMES;
 
+const CurrencyListModal: React.FC<CurrencyListModalProps> = ({ data, baseCur }) => {
+  // Default to the currency list tab: the toolbar icon is a list icon,
+  // so users expect the list — not Settings — on open.
+  const [activeTab, setActiveTab] = useState<ListTab>('list');
   const [open, setOpen] = useState(false);
   const closeModal = () => setOpen(false);
 
@@ -612,27 +614,23 @@ const CurrencyListModal: React.FC<CurrencyListModalProps> = ({ data, baseCur }) 
       </button>
 
       <AppDialog id="currency_list_modal" label="Currency list and settings" open={open} onClose={closeModal} className="p-2">
-          <div role="tablist" className="tabs tabs-bordered mb-2">
-            <button type="button" role="tab" aria-label="Currency list" aria-selected={activeTab === 1} className={`tab ${activeTab === 1 ? 'tab-active' : ''}`} onClick={() => setActiveTab(1)}>
-              <TableSvg />
-            </button>
-            <button type="button" role="tab" aria-label="Settings" aria-selected={activeTab === 2} className={`tab ${activeTab === 2 ? 'tab-active' : ''}`} onClick={() => { setActiveTab(2); track('settings_opened'); }}>
-              <SettingSvg />
-            </button>
-            <button type="button" role="tab" aria-label="Close" className={`tab`} onClick={closeModal}>
-              <XSvg />
-            </button>
-          </div>
+        {/* Focus opens on Close, as in the rate-alert dialog: on a tab, the kit's arrow-key hint
+            would cover the filter field and take the first Escape. */}
+        <div className="flex items-center gap-1 mb-2">
+          <AstryxScope className="flex-1 min-w-0">
+            <TabList role="tablist" className="mr-tabs" aria-label="Currency list and settings" layout="fill" size="lg" value={activeTab} onChange={(v) => { setActiveTab(v as ListTab); if (v === 'settings') track('settings_opened'); }}>
+              <Tab value="list" label={TAB_NAMES.list} isLabelHidden panelId="currency_list_panel" icon={<TableSvg />} />
+              <Tab value="settings" label={TAB_NAMES.settings} isLabelHidden panelId="currency_list_panel" icon={<SettingSvg />} />
+            </TabList>
+          </AstryxScope>
+          <AstryxScope className="shrink-0">
+            <IconButton data-autofocus label="Close" variant="ghost" size="lg" icon={<XSvg />} onClick={closeModal} />
+          </AstryxScope>
+        </div>
 
-          {/* Tab content rendering */}
-          {activeTab === 1 && <div>
-            <CurrencyListTable data={data} />
-          </div>}
-          {activeTab === 2 && <div>
-            <CurrencySetting baseCur={baseCur} />
-          </div>}
-          {/* {activeTab === 3 && <div>Content for Tab 3</div>} */}
-
+        <div role="tabpanel" id="currency_list_panel" aria-label={TAB_NAMES[activeTab]}>
+          {activeTab === 'list' ? <CurrencyListTable data={data} /> : <CurrencySetting baseCur={baseCur} />}
+        </div>
       </AppDialog>
     </div>
   );

@@ -74,6 +74,7 @@ test('list and settings tabs: arrow keys move, Enter picks, and Close is not a t
   const tabs = dialog.getByRole('tablist').first().getByRole('tab');
   await expect(tabs).toHaveCount(2);
   const [list, settings] = [tabs.nth(0), tabs.nth(1)];
+  await page.keyboard.press('Shift+Tab');
   await expect(list).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(settings).toBeFocused();
