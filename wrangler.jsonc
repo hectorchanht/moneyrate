@@ -24,8 +24,10 @@
   // TESTER_UNLOCK_CODE (optional). Licences need none (src/lib/license.ts).
   //
   // No `routes` here: this repo's token may not edit routes, so a deploy that listed them would fail. The routes
-  // on moneyrate.lol/*, www.moneyrate.lol/* and moneyrate.dawnstudio.app/* are set through hectorchanht/dawn-infra
-  // `cf-api` (POST /zones/<zone id>/workers/routes). <host>/api/alerts/* is a route with no Worker: it goes to the
-  // old Vercel origin until RESEND_API_KEY is on this Worker, and Vercel Cron keeps sending the alerts until then.
+  // on moneyrate.lol/* and www.moneyrate.lol/* are set through hectorchanht/dawn-infra `cf-api`
+  // (POST /zones/<zone id>/workers/routes). moneyrate.dawnstudio.app is the Worker dawn-alias-proxy, which passes
+  // requests on to moneyrate.lol.
+  // moneyrate.lol/api/alerts/* is a route with no Worker: it goes to the old Vercel origin until RESEND_API_KEY is on
+  // this Worker, and Vercel Cron keeps sending the alerts until then.
   // Rollback: delete the routes, and the old origin answers again.
 }
