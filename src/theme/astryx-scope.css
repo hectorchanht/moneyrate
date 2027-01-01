@@ -89,3 +89,19 @@
   --font-family-body: Arial, Helvetica, "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
   --font-family-heading: Arial, Helvetica, "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
 }
+
+/*
+ * The kit Dialog in the app's look (components/AppDialog.tsx): the panel,
+ * radius, shadow and dimmed page the daisyUI modal had, and the app's own
+ * typeface, which the kit's text reset would replace.
+ */
+.mr-dialog.mr-dialog {
+  --color-overlay: #0006;
+  font: inherit;
+  letter-spacing: inherit;
+  color: oklch(var(--bc));
+  max-width: 91.6667%;
+  border: 0;
+  border-radius: var(--rounded-box, 1rem);
+  box-shadow: rgb(0 0 0 / 0.25) 0 25px 50px -12px;
+}

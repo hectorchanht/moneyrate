@@ -54,6 +54,11 @@ if (typeof window !== 'undefined' && (window as unknown) !== globalThis) {
   installStorage(window as unknown as typeof globalThis, 'sessionStorage');
 }
 
+// jsdom has no CSS.escape; the Astryx Dialog calls it on React ids (`:r1:`, `_r_1_`).
+if (typeof window !== 'undefined' && typeof globalThis.CSS?.escape !== 'function') {
+  Object.assign(globalThis, { CSS: { escape: (id: string) => id.replace(/[^\w-]/g, '\\$&') } });
+}
+
 // Reset storage between tests so persisted-atom state never bleeds across cases.
 beforeEach(() => {
   localStorage.clear();

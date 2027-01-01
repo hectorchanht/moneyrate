@@ -27,6 +27,7 @@ import { CopyFormat, Language, SortMode, ThemeMode } from '@/lib/types';
 import { useAtom } from 'jotai';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, IconButton, Selector, Switch, TextInput, ToggleButton } from '@astryxdesign/core';
+import AppDialog from './AppDialog';
 import AstryxScope from './AstryxScope';
 import CountryImg from './CountryImg';
 import AlertsSection from './RateAlerts';
@@ -601,26 +602,16 @@ const CurrencyListModal: React.FC<CurrencyListModalProps> = ({ data, baseCur }) 
   // so users expect the list — not Settings — on open.
   const [activeTab, setActiveTab] = useState(1);
 
-  const openModal = () => {
-    const modal = document.getElementById('currency_list_modal') as HTMLDialogElement;
-    modal?.showModal();
-  };
-
-  const closeModal = () => {
-    const modal = document.getElementById('currency_list_modal') as HTMLDialogElement;
-    modal?.close();
-  };
+  const [open, setOpen] = useState(false);
+  const closeModal = () => setOpen(false);
 
   return (
     <div className='h-[44px] w-[44px] flex items-center justify-center'>
-      <button type="button" onClick={openModal} aria-label="Open currency list and settings" data-tour="tour-list-settings">
+      <button type="button" onClick={() => setOpen(true)} aria-label="Open currency list and settings" data-tour="tour-list-settings">
         <ListSvg />
       </button>
 
-      <dialog id="currency_list_modal" className="modal"  >
-
-        <div className="modal-box max-w-[460px] p-2" >
-
+      <AppDialog id="currency_list_modal" label="Currency list and settings" open={open} onClose={closeModal} className="p-2">
           <div role="tablist" className="tabs tabs-bordered mb-2">
             <button type="button" role="tab" aria-label="Currency list" aria-selected={activeTab === 1} className={`tab ${activeTab === 1 ? 'tab-active' : ''}`} onClick={() => setActiveTab(1)}>
               <TableSvg />
@@ -642,12 +633,7 @@ const CurrencyListModal: React.FC<CurrencyListModalProps> = ({ data, baseCur }) 
           </div>}
           {/* {activeTab === 3 && <div>Content for Tab 3</div>} */}
 
-        </div>
-
-        <form method="dialog" className="modal-backdrop">
-          <button onClick={closeModal}>close</button>
-        </form>
-      </dialog>
+      </AppDialog>
     </div>
   );
 }

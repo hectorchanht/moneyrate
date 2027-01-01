@@ -7,6 +7,8 @@ import { currency2DisplayAtom, hapticsAtom } from "@/lib/atoms";
 import { vibrate } from "@/lib/fns";
 import { BellSvg, DownloadSvg, GlobeSvg, ReverseSvg, TableSvg, XSvg } from "@/lib/svgs";
 import { Button, IconButton } from "@astryxdesign/core";
+import { useState } from "react";
+import AppDialog from "./AppDialog";
 import AlertsSection from "./RateAlerts";
 
 // Cross-border money toolkit — the small "life between currencies" strip
@@ -26,11 +28,11 @@ export default function ToolkitSection({ baseCur }: { baseCur: string }) {
   const [haptics] = useAtom(hapticsAtom);
   const [currency2Display] = useAtom(currency2DisplayAtom);
   const i18n = useTranslation();
+  const [alertsOpen, setAlertsOpen] = useState(false);
 
   const openAlerts = () => {
     vibrate(haptics);
-    const modal = document.getElementById("rate_alerts_modal") as HTMLDialogElement | null;
-    if (modal && !modal.open) modal.showModal();
+    setAlertsOpen(true);
   };
 
   const year = new Date().getFullYear();
@@ -68,19 +70,12 @@ export default function ToolkitSection({ baseCur }: { baseCur: string }) {
         </AstryxScope>
       </section>
 
-      <dialog id="rate_alerts_modal" className="modal" aria-label={i18n.settings.rateAlerts}>
-        <div className="modal-box max-w-[460px] p-4">
-          <form method="dialog">
-            <AstryxScope className="absolute right-2 top-2 z-10">
-              <IconButton type="submit" label="Close" variant="ghost" size="sm" icon={<XSvg className="size-4" />} />
-            </AstryxScope>
-          </form>
-          <AlertsSection currencies={currency2Display} baseCur={baseCur} />
-        </div>
-        <form method="dialog" className="modal-backdrop">
-          <button type="submit">close</button>
-        </form>
-      </dialog>
+      <AppDialog id="rate_alerts_modal" label={i18n.settings.rateAlerts} open={alertsOpen} onClose={() => setAlertsOpen(false)} className="p-4">
+        <AstryxScope className="absolute right-2 top-2 z-10">
+          <IconButton label="Close" variant="ghost" size="sm" icon={<XSvg className="size-4" />} onClick={() => setAlertsOpen(false)} />
+        </AstryxScope>
+        <AlertsSection currencies={currency2Display} baseCur={baseCur} />
+      </AppDialog>
     </>
   );
 }
