@@ -1,5 +1,6 @@
 // Server-only: Gumroad license verification, shared by /api/convert,
 // /api/license and /embed. One module-level cache per server instance.
+import { GUMROAD_PRO_URL } from './affiliates';
 import { checkLimit } from './rateLimit';
 
 const LICENSE_CACHE_TTL_MS = 60 * 60 * 1000;
@@ -10,10 +11,11 @@ const licenseCache = new Map<string, { valid: boolean; exp: number }>();
 // random keys burn unlimited Gumroad API calls before any rate limit runs.
 export const VERIFY_DAILY_LIMIT = 10;
 
+// The product is the public permalink in the "Get Pro" link, and Gumroad's verify endpoint needs no access
+// token, so a host needs no Gumroad secret. GUMROAD_PRODUCT_PERMALINK still overrides the product.
 export async function verifyGumroadLicense(key: string): Promise<boolean> {
-  const token = process.env.GUMROAD_ACCESS_TOKEN;
-  const permalink = process.env.GUMROAD_PRODUCT_PERMALINK;
-  if (!token || !permalink || !key) return false;
+  const permalink = process.env.GUMROAD_PRODUCT_PERMALINK || GUMROAD_PRO_URL.split('/').pop()!;
+  if (!key) return false;
   try {
     const res = await fetch('https://api.gumroad.com/v2/licenses/verify', {
       method: 'POST',
@@ -21,7 +23,6 @@ export async function verifyGumroadLicense(key: string): Promise<boolean> {
       body: new URLSearchParams({
         product_permalink: permalink,
         license_key: key,
-        access_token: token,
       }),
     });
     const json = await res.json();

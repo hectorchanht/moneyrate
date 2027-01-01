@@ -7,12 +7,10 @@ name: moneyrate-deploy
 #                scope, zones, Worker secrets still missing. Changes nothing.
 #   mode=upload  test gate: build + `wrangler versions upload` — a Worker
 #                version that takes NO traffic (needs the Worker to exist).
-#   mode=deploy  build + deploy. Until wrangler.jsonc lists the custom domains
-#                this only serves moneyrate.<account>.workers.dev (dev host);
-#                moneyrate.lol stays on its current origin until cutover.
-# Runtime secrets (CRON_SECRET, RESEND_API_KEY, RESEND_FROM_EMAIL,
-# GUMROAD_ACCESS_TOKEN, GUMROAD_PRODUCT_PERMALINK, TESTER_UNLOCK_CODE) live on
-# the Worker (`wrangler secret put`), never in this file.
+#   mode=deploy  build + deploy. The Worker takes moneyrate.lol through Worker
+#                Routes set in dawn-infra (see wrangler.jsonc), so this is live.
+# Runtime secrets (CRON_SECRET, RESEND_API_KEY, RESEND_FROM_EMAIL, TESTER_UNLOCK_CODE)
+# live on the Worker (`wrangler secret put`), never in this file.
 # Every push to master deploys: moneyrate.pages.dev (dawn-infra front-doors) serves this Worker, so it must not
 # lag behind the site.
 on:

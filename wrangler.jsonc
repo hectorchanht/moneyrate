@@ -20,9 +20,12 @@
     "NEXT_PUBLIC_CURRENCY_API_HOST": "currency-api.pages.dev",
     "YAHOO_FINANCE_HOST": "query1.finance.yahoo.com"
   }
-  // Secrets (wrangler secret put, never here): CRON_SECRET, RESEND_API_KEY,
-  // RESEND_FROM_EMAIL, GUMROAD_ACCESS_TOKEN, GUMROAD_PRODUCT_PERMALINK,
-  // TESTER_UNLOCK_CODE — copied from the Vercel project `currency-now` env.
-  // Custom domains (moneyrate.lol, moneyrate.dawnstudio.app) are added at
-  // cutover, after the workers.dev test gate passes.
+  // Secrets (wrangler secret put, never here): CRON_SECRET, RESEND_API_KEY, RESEND_FROM_EMAIL,
+  // TESTER_UNLOCK_CODE (optional). Licences need none (src/lib/license.ts).
+  //
+  // No `routes` here: this repo's token may not edit routes, so a deploy that listed them would fail. The routes
+  // on moneyrate.lol/*, www.moneyrate.lol/* and moneyrate.dawnstudio.app/* are set through hectorchanht/dawn-infra
+  // `cf-api` (POST /zones/<zone id>/workers/routes). <host>/api/alerts/* is a route with no Worker: it goes to the
+  // old Vercel origin until RESEND_API_KEY is on this Worker, and Vercel Cron keeps sending the alerts until then.
+  // Rollback: delete the routes, and the old origin answers again.
 }

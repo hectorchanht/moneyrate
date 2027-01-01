@@ -14,10 +14,7 @@ import { isTesterKey, resolveTier, resolveTierDetail, testerHashMatches } from '
 // end-to-end against the live deployment, never written here.
 const TEST_CODE = 'TEST-UNLOCK-CODE-XYZ';
 
-// verifyGumroadLicense is inert without its env config; tests that
-// exercise the Gumroad path stub a configured deployment first.
 function stubGumroadConfig() {
-  vi.stubEnv('GUMROAD_ACCESS_TOKEN', 'test-token');
   vi.stubEnv('GUMROAD_PRODUCT_PERMALINK', 'test-permalink');
 }
 
@@ -102,5 +99,27 @@ describe('tester unlock key', () => {
     vi.stubGlobal('fetch', gumroadFetch(false));
     const d = await resolveTierDetail(TEST_CODE, '10.0.0.6');
     expect(d).toEqual({ tier: 'free', tester: false });
+  });
+});
+
+// The Cloudflare Worker has no Gumroad secrets. Without this, every paying customer there is silently 'free'.
+describe('Gumroad licence check on a host without secrets', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('verifies a genuine key against the product the Get Pro link sells', async () => {
+    vi.stubEnv('GUMROAD_ACCESS_TOKEN', '');
+    vi.stubEnv('GUMROAD_PRODUCT_PERMALINK', '');
+    const fetchSpy = vi.fn(async (_url: string, _init: { body: URLSearchParams }) => ({
+      json: async () => ({ success: true, purchase: { refunded: false, chargebacked: false } }),
+    }));
+    vi.stubGlobal('fetch', fetchSpy);
+    expect(await resolveTier('REAL-KEY-NO-SECRETS', '10.0.0.7')).toBe('paid');
+    expect(Object.fromEntries(fetchSpy.mock.calls[0][1].body)).toEqual({
+      product_permalink: 'iyywbo',
+      license_key: 'REAL-KEY-NO-SECRETS',
+    });
   });
 });

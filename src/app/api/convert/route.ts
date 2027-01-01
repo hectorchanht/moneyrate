@@ -19,8 +19,7 @@ import {
 // Tiers:
 //   free: 1,000 req/day/IP (no key needed)
 //   paid: 100,000 req/day/IP — $5/mo Gumroad product; pass ?license_key=...
-//         verified via Gumroad's license API (needs GUMROAD_ACCESS_TOKEN +
-//         GUMROAD_PRODUCT_PERMALINK env vars; paid tier is inert until set).
+//         verified via Gumroad's license API (no secret needed).
 
 const CODE_RE = /^[A-Za-z]{2,6}$/;
 // Sanity cap: above this, amount * rate overflows to Infinity and the JSON

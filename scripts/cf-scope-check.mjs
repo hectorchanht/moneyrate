@@ -5,7 +5,7 @@
 import { pathToFileURL } from 'node:url';
 
 export const ZONES = { 'moneyrate.lol': 'moneyrate.lol', 'moneyrate.dawnstudio.app': 'dawnstudio.app' };
-export const SECRETS = ['CRON_SECRET', 'RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'GUMROAD_ACCESS_TOKEN', 'GUMROAD_PRODUCT_PERMALINK'];
+export const SECRETS = ['CRON_SECRET', 'RESEND_API_KEY', 'RESEND_FROM_EMAIL'];
 
 export async function preflight({ get, account }) {
   const missing = [];
