@@ -48,7 +48,7 @@ export default function RootLayout({
   // const main = 'grid grid-cols-1 justify-between m-auto max-w-[800px] p-4 md:px-2 sm:px-1';
 
   return (
-    <html lang="en" data-theme="dark">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <link rel="icon" type="image/png" href="/favicon-48x48.png" sizes="48x48" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -58,6 +58,10 @@ export default function RootLayout({
         <link rel="manifest" href="/site.webmanifest" />
         {/* Black browser chrome + PWA splash — never flash a white screen on launch. */}
         <meta name="theme-color" content="#000000" />
+        {/* Dawn Lang: fills the languageAtom key from ?lang= / dawn-lang before jotai reads it. Our own byte-identical
+            copy, because the CSP allows scripts from this site only; dawn-studio compares it with the lib. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- it has to run before the app reads its language */}
+        <script src="/dawn-lang.js" data-langs="en,zh-TW,zh-CN,ja,ko,fr,de,es,it,pt,ru,ar,hi,bn,pa,ur,vi,th,id,ms,nl,pl,ro,sv,no,da,fi,sk,sl,tr" data-key="language" data-json="" />
         {/* Cloudflare Web Analytics */}<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e8873286003041bfbe3864846b3f3f39"}'></script>
         <link rel="preconnect" href={`https://latest.${CURRENCY_API_HOST}`} crossOrigin="anonymous" />
               {/* Dawn Analytics (PostHog) — standard: dawn-game-analytics-standard.md */}
