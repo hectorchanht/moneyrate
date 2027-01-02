@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { tierLabel as labelOf } from '@/lib/dawn-tester.mjs';
 import { resolveTierDetail } from '@/lib/license';
 import {
   TAXCSV_DAILY_LIMIT,
@@ -81,7 +82,7 @@ export async function GET(request: Request) {
   // The fleet tester key passes the gate as paid and is labelled
   // 'tester' in the rate headers (see lib/license).
   const { tier, tester } = await resolveTierDetail(key, ip);
-  const tierLabel = tester ? 'tester' : tier;
+  const tierLabel = labelOf(tier, tester);
   if (y !== nowYear && tier !== 'paid') {
     return NextResponse.json(
       {

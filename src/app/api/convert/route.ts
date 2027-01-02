@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { FRANKFURTER_API_BASE } from '@/lib/api';
 import { getFrankfurterPairRate } from '@/lib/fxRates';
+import { tierLabel as labelOf } from '@/lib/dawn-tester.mjs';
 import { resolveTierDetail } from '@/lib/license';
 import {
   FREE_DAILY_LIMIT,
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
   // 'tester' in the X-Tier header and the body so its traffic is never
   // counted as a real customer's.
   const { tier, tester } = await resolveTierDetail(licenseKey, ip);
-  const tierLabel = tester ? 'tester' : tier;
+  const tierLabel = labelOf(tier, tester);
   const limit = tier === 'paid' ? PAID_DAILY_LIMIT : FREE_DAILY_LIMIT;
 
   const { allowed, remaining } = checkLimit(ip, limit);

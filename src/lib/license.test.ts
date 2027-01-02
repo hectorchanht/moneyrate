@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isTesterKey, resolveTier, resolveTierDetail, testerHashMatches } from './license';
 
@@ -121,5 +122,10 @@ describe('Gumroad licence check on a host without secrets', () => {
       product_permalink: 'iyywbo',
       license_key: 'REAL-KEY-NO-SECRETS',
     });
+  });
+
+  it('the shared core is the byte-identical copy (dawn-studio lib/dawn-tester/v1, frozen)', () => {
+    const copy = readFileSync(new URL('./dawn-tester.mjs', import.meta.url));
+    expect(createHash('sha256').update(copy).digest('hex')).toBe('eb2fdc228aaade0ce3636a75d2b92e209891ad2a16281509f741fd33e426ad8c');
   });
 });

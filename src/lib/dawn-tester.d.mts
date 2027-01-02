@@ -1,0 +1,10 @@
+export const CODE_SHA256: string;
+export const LABEL: 'tester';
+export const NOTE_PREFIX: string;
+export function normalise(text: unknown): string;
+export function sameHash(a: string, b: string): boolean;
+export function isCode(hashHex: string): boolean;
+export function tierLabel<T extends string>(tier: T, tester: boolean): T | 'tester';
+export function isGrantNote(note: unknown): boolean;
+export function claim(at: { granted: boolean; standing: boolean }): 'already' | 'refuse' | 'grant';
+export function revoke(at: { granted: boolean }): 'revoke' | 'refuse';

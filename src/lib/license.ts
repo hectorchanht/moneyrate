@@ -49,23 +49,21 @@ export async function verifyGumroadLicense(key: string): Promise<boolean> {
 // side — and callers label its traffic 'tester' rather than
 // 'paid', so tester use stays separable from real customers in
 // logs and analytics.
-import { createHash, timingSafeEqual } from 'node:crypto';
-
-// SHA-256 of the fleet tester code (trimmed + uppercased form).
-const TESTER_CODE_SHA256 = '565322e5a551ec75203e64873e0c2452eac51dd6aacef20e736216abe23508f5';
+// The rules live in the shared core (./dawn-tester.mjs, a byte-identical
+// copy of dawn-studio lib/dawn-tester/v1, also used by HuntSteals).
+import { createHash } from 'node:crypto';
+import { CODE_SHA256, normalise, sameHash } from './dawn-tester.mjs';
 
 export function testerHashMatches(key: string, hashHex: string): boolean {
   if (!key) return false;
-  const digest = createHash('sha256').update(key.trim().toUpperCase()).digest();
-  const expected = Buffer.from(hashHex, 'hex');
-  return digest.length === expected.length && timingSafeEqual(digest, expected);
+  return sameHash(createHash('sha256').update(normalise(key)).digest('hex'), hashHex);
 }
 
 export function isTesterKey(key: string): boolean {
   if (!key) return false;
-  const override = (process.env.TESTER_UNLOCK_CODE || '').trim();
-  if (override) return key.trim().toUpperCase() === override.toUpperCase();
-  return testerHashMatches(key, TESTER_CODE_SHA256);
+  const override = normalise(process.env.TESTER_UNLOCK_CODE);
+  if (override) return normalise(key) === override;
+  return testerHashMatches(key, CODE_SHA256);
 }
 
 export interface TierDetail {
